@@ -5,6 +5,7 @@ import * as F from '../../client/src/fleet.js';
 import * as S from './steps.js';
 import * as store from './store.js';
 import * as chain from './chain.js';
+import * as scene from './scene.js';
 
 const REF_APP = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983';
 const FAIL_GAS = 60_000n; // the reverting call cannot be estimated, so size it directly
@@ -48,7 +49,10 @@ async function refreshAccount() {
 }
 async function refreshVault() {
   last.vault = Date.now();
-  app.vault = S.classifyVault(await chain.readVault());
+  const facts = await chain.readVault();
+  app.vault = S.classifyVault(facts);
+  scene.setGauge(facts, facts.cap === null ? 0n : facts.cap * F.WATER_LEVEL_GAS, app.vault);
+  scene.setPrice(facts.price);
   render();
 }
 async function refreshHelper() {
@@ -158,6 +162,8 @@ function renderSteps() {
   setState('send', step === 'send' ? 'current' : 'later', step === 'send' ? 'Ready' : 'Locked');
   setState('withdraw', hasCredit ? 'done' : 'later', hasCredit ? 'Available' : 'Locked');
 
+  scene.showStep({ loading: 'load', unknown: 'fund' }[step] ?? step);
+
   // Step 2
   $('fund-addr').textContent = wallet.address;
   $('fund-status').replaceChildren(...[
@@ -215,7 +221,7 @@ function renderPending() {
     ),
   ];
   if ((!p.hash || slow) && !app.busy) {
-    const b = el('button', { type: 'button', class: 'btn ghost small' }, 'Dismiss');
+    const b = el('button', { type: 'button', class: 'btn ghost sm' }, 'Dismiss');
     b.addEventListener('click', () => { st.pending = null; persist(); render(); });
     kids.push(el('p', {}, b, ' ', el('a', { href: `${S.EXPLORER}/address/${wallet.address}`, target: '_blank', rel: 'noopener noreferrer' }, 'Open this account on the explorer')));
   }
@@ -261,7 +267,7 @@ function renderReview() {
   const rows = [row('Action', r.summary), row('Fleet charge (quote)', `${S.fmtUsdc(prep.charge)} USDC`), row('Most you can be charged', `${S.fmtUsdc(prep.maxCharge)} USDC`), row('Network fee you pay', r.direct ? 'A little of your own PROS' : 'No PROS expected')];
   if (r.kind === 'withdraw' && app.acct.credit !== null) rows.push(row('You get back, about', `${S.fmtUsdc(app.acct.credit > prep.charge ? app.acct.credit - prep.charge : 0n)} USDC`));
   const problems = [...pv.reasons, ...pv.unknown];
-  const go = el('button', { type: 'button', class: 'btn', id: 'review-go' }, r.kind === 'withdraw' ? 'Withdraw now' : r.kind === 'fail' ? 'Send the failing call' : 'Send now');
+  const go = el('button', { type: 'button', class: 'btn primary', id: 'review-go' }, r.kind === 'withdraw' ? 'Withdraw now' : r.kind === 'fail' ? 'Send the failing call' : 'Send now');
   go.disabled = !pv.ok || locked();
   go.addEventListener('click', confirmAction);
   const cancel = el('button', { type: 'button', class: 'btn ghost' }, 'Cancel');

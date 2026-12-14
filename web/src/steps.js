@@ -101,7 +101,7 @@ export function whyNot(action, s) {
     if (!s.vault.canSponsor) return 'Loading is off until Fleet can cover fees again, so your USDC cannot get stuck.';
     if (s.helper !== 'online') return s.helper === 'checking' ? 'Checking the helper.' : 'The helper is offline, so loading is paused.';
     if (s.usdc === null) return 'Checking your balance.';
-    if (s.usdc === 0n) return 'Get test USDC in step 2 to unlock this.';
+    if (s.usdc === 0n) return 'Get test USDC to unlock this.';
     return '';
   }
   if (action === 'send' || action === 'fail' || action === 'withdraw') {
@@ -110,7 +110,7 @@ export function whyNot(action, s) {
     if (action === 'withdraw' && canWithdrawDirect(s)) return '';
     if (action === 'withdraw' && !s.vault.canSponsor && s.credit > 0n) return `${s.vault.reason} To withdraw now, send this account 0.001 PROS and it can pay the fee itself.`;
     if (!s.vault.canSponsor) return `${s.vault.reason} It will switch on by itself once the tank is refilled.`;
-    if (s.credit === 0n) return 'Load credit in step 3 to unlock this.';
+    if (s.credit === 0n) return 'Load credit to unlock this.';
     if (action === 'send' && (s.usdc === null || s.usdc === 0n)) return 'Your account holds no USDC to send. Get more test USDC to unlock this.';
     return '';
   }
