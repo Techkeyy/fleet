@@ -57,7 +57,7 @@ Not proven yet:
 
 - A `0x53` transaction sent through Fleet on Pharos. None has been sent.
 - That Pharos keeps the charge when an app call reverts. The local test models it; only a live receipt can confirm it.
-- The contract is not deployed, and the vault is not funded.
+- Fleet with a funded vault. The contract is deployed, but the vault holds no PROS yet, so it cannot sponsor anything.
 - How the vault performs when PROS moves a lot against the posted price.
 - An external audit.
 
@@ -130,6 +130,7 @@ The owner address is fixed at deployment.
 
 | Item | Value |
 |---|---|
+| Fleet | [`0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B`](https://atlantic.pharosscan.xyz/address/0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B) |
 | SponsorRegistry | `0x6971878d08a820dcd2ac83a879752788ade4f6c5` |
 | Test USDC (Circle) | `0xcfC8330f4BCAB529c625D12781b1C19466A9Fc8B` |
 | Chain ID | `688689` |
@@ -139,7 +140,8 @@ The owner address is fixed at deployment.
 - 41 local tests pass.
 - 5 fork tests pass against the live Atlantic registry and Circle's test USDC.
 - An independent review by an AI agent found no critical issues, and its fixes are in.
-- Not deployed. No `0x53` transaction has been sent through Fleet. The vault is not funded.
+- Deployed on Atlantic with a 2 gwei gas price cap. Details are in [`deployments/688689.json`](deployments/688689.json).
+- The vault is not funded yet, so no `0x53` transaction has been sent through Fleet.
 
 ## Specification
 
