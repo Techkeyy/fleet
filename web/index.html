@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fleet: send on Pharos with USDC</title>
+  <meta name="description" content="Send transactions on Pharos with USDC. No PROS needed. Test money.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317332e'/%3E%3Crect y='11' width='32' height='5' fill='%23c9962f'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#steps">Skip to the steps</a>
+  <div class="page">
+    <header class="masthead">
+      <p class="brand">Fleet <span>Pharos Atlantic testnet</span></p>
+      <h1>Send transactions on Pharos with USDC. No PROS needed.</h1>
+      <p class="lede">Fleet pays the network fee for you and charges it in USDC from a balance you load. Everything here uses test money.</p>
+    </header>
+
+    <aside class="side" aria-label="Your card and receipts">
+      <section class="card" id="card" aria-labelledby="card-h">
+        <div class="card-top"><h2 id="card-h">Fleet card</h2><span class="card-net">Testnet</span></div>
+        <div class="stripe" aria-hidden="true"></div>
+        <p class="card-label">Credit</p>
+        <p class="card-credit" id="card-credit"><span class="num">...</span> <span class="unit">USDC</span></p>
+        <dl class="card-rows">
+          <div><dt>Account</dt><dd><span id="card-addr" class="mono"></span> <button type="button" class="chip" id="card-copy">Copy</button></dd></div>
+          <div><dt>USDC in account</dt><dd id="card-usdc">...</dd></div>
+          <div><dt>PROS in account</dt><dd id="card-pros">...</dd></div>
+        </dl>
+        <p class="card-foot"><span id="card-updated">Checking the chain</span> <button type="button" class="chip" id="card-refresh">Check now</button></p>
+      </section>
+
+      <section class="slip" aria-labelledby="slip-h">
+        <h2 id="slip-h">Receipts</h2>
+        <div id="pending"></div>
+        <ol id="receipts" class="receipts"></ol>
+        <p id="receipts-empty" class="slip-empty">Nothing printed yet. Each transaction you make prints a line here.</p>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div id="vault-notice" class="notice" role="status" hidden></div>
+
+      <ol class="steps" id="steps">
+        <li class="step" id="step-account" data-state="done">
+          <h2><span class="n">1</span> Your account <span class="tag" id="tag-account">Ready</span></h2>
+          <p>This page made an account key in your browser and keeps it in this browser's storage. It is a testnet-only key. It holds test money, never real money. Anyone who can open this browser profile can use it, and clearing site data removes it.</p>
+          <div class="actions">
+            <button type="button" class="btn ghost" id="acct-copy">Copy address</button>
+            <button type="button" class="btn ghost" id="acct-reveal" aria-expanded="false" aria-controls="acct-keybox">Show key</button>
+            <button type="button" class="btn ghost danger" id="acct-delete">Delete account</button>
+          </div>
+          <div id="acct-keybox" class="keybox" hidden>
+            <label for="acct-key">Account key (keep it private)</label>
+            <div class="row"><input id="acct-key" class="mono" readonly value="" autocomplete="off" spellcheck="false"><button type="button" class="btn ghost" id="acct-copykey">Copy key</button></div>
+          </div>
+        </li>
+
+        <li class="step" id="step-fund" data-state="current">
+          <h2><span class="n">2</span> Get test USDC <span class="tag" id="tag-fund">Waiting</span></h2>
+          <p>Send test USDC to your account address. Circle runs a test faucet: open it, choose Pharos Testnet, and paste this address.</p>
+          <div class="addrbox"><span class="mono" id="fund-addr"></span><button type="button" class="btn ghost" id="fund-copy">Copy address</button></div>
+          <p class="actions"><a class="btn" href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer">Open Circle faucet</a></p>
+          <p id="fund-status" class="status"></p>
+        </li>
+
+        <li class="step" id="step-load" data-state="later">
+          <h2><span class="n">3</span> Load credit <span class="tag" id="tag-load">Locked</span></h2>
+          <p>Choose how much USDC to put on your card. You sign one USDC authorization, and a helper submits it for you.</p>
+          <div class="field">
+            <label for="load-amount">Amount (USDC)</label>
+            <div class="row">
+              <input id="load-amount" inputmode="decimal" autocomplete="off" value="5">
+              <button type="button" class="btn ghost preset" data-v="1">1</button>
+              <button type="button" class="btn ghost preset" data-v="5">5</button>
+              <button type="button" class="btn ghost preset" data-v="10">10</button>
+            </div>
+            <p class="hint" id="load-hint"></p>
+          </div>
+          <p class="math" id="load-math" aria-live="polite"></p>
+          <p class="actions"><button type="button" class="btn" id="load-btn">Sign and load</button></p>
+          <p class="why" id="load-why" role="status"></p>
+        </li>
+
+        <li class="step" id="step-send" data-state="later">
+          <h2><span class="n">4</span> Send without PROS <span class="tag" id="tag-send">Locked</span></h2>
+          <p>Send USDC to an address. Fleet pays the network fee and takes its charge from your credit. You see the charge before you confirm.</p>
+          <div class="field">
+            <label for="send-to">Send to</label>
+            <input id="send-to" class="mono" autocomplete="off" spellcheck="false" placeholder="0x...">
+            <p class="hint err" id="send-to-err" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="send-amount">Amount (USDC)</label>
+            <input id="send-amount" inputmode="decimal" autocomplete="off" value="1">
+            <p class="hint err" id="send-amount-err" role="alert"></p>
+          </div>
+          <p class="actions"><button type="button" class="btn" id="send-review">Review and send USDC</button></p>
+          <p class="why" id="send-why" role="status"></p>
+          <div id="review-send" class="review" hidden></div>
+          <div class="aside-action">
+            <p>To see what happens when the app you call rejects the transaction, try a call that fails on purpose.</p>
+            <button type="button" class="btn ghost small" id="fail-review">Try a call that fails</button>
+          </div>
+        </li>
+
+        <li class="step" id="step-withdraw" data-state="later">
+          <h2><span class="n">5</span> Withdraw what is left <span class="tag" id="tag-withdraw">Locked</span></h2>
+          <p>Take your remaining credit back as USDC. Fleet covers the network fee for this too, and charges it from the credit being withdrawn.</p>
+          <p class="actions"><button type="button" class="btn ghost" id="wd-review">Review withdrawal</button></p>
+          <p class="why" id="wd-why" role="status"></p>
+          <div id="review-wd" class="review" hidden></div>
+        </li>
+      </ol>
+
+      <details class="how" id="how">
+        <summary>How it works</summary>
+        <div class="how-body">
+          <p>You prepay USDC into the Fleet contract. For each transaction you send, the Pharos node asks Fleet whether it will pay the fee (the <code>willPay</code> call). Fleet checks that your credit covers the quoted charge and your signed maximum, moves the charge out of your credit, and says yes. The transaction is a Pharos type <code>0x53</code> sponsored transaction, so the network fee is paid from Fleet's tank of PROS and not from your account.</p>
+          <p>The charge is taken even if the app call then fails, because the network still did the work. Anyone can refill the tank with PROS and be paid the collected USDC. You can withdraw unused credit at any time.</p>
+          <p>The helper on this page just submits your signed USDC authorization. It cannot spend more than you signed, and its fee is fixed at 0.01 USDC inside your signature. Your account key never leaves this browser.</p>
+          <p class="links"><a href="https://github.com/Techkeyy/fleet" target="_blank" rel="noopener noreferrer">Source on GitHub</a> <a href="https://atlantic.pharosscan.xyz/address/0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B" target="_blank" rel="noopener noreferrer">Fleet contract on the explorer</a></p>
+        </div>
+      </details>
+    </main>
+  </div>
+
+  <dialog id="del-dialog" aria-labelledby="del-h">
+    <form method="dialog">
+      <h2 id="del-h">Delete this account?</h2>
+      <p id="del-warn"></p>
+      <p>The key is removed from this browser. Without a copy of it, the account cannot be recovered.</p>
+      <div class="actions">
+        <button type="button" class="btn danger-solid" id="del-confirm">Delete account</button>
+        <button type="button" class="btn ghost" id="del-cancel">Keep it</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="live" class="sr" aria-live="polite" role="status"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
