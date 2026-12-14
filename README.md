@@ -80,6 +80,12 @@ FOUNDRY_PROFILE=fork forge test --match-path test/FleetFork.t.sol --fork-url htt
 
 The fork run has 5 tests.
 
+## Web app
+
+[fleet-pharos.vercel.app](https://fleet-pharos.vercel.app) runs the whole flow in a browser on Pharos Atlantic testnet: create a test account, load USDC, send without PROS, withdraw. The source is in `web/`.
+
+Loading and sending stay off until Fleet's vault is funded. The page reads the vault live and switches on by itself. A small helper submits each first deposit for a fixed 0.01 USDC fee.
+
 ## Client
 
 `client/` is a small JavaScript library and command line tool (ethers v6). It signs the USDC authorization, previews a sponsored transaction and explains why it would fail, sends it, and reports who paid.

@@ -110,3 +110,12 @@ test('validateOpenBody normalises the address and keeps bigint fields', async ()
   assert.equal(v.open.user, user.address);
   assert.equal(typeof v.open.amount, 'bigint');
 });
+
+test('malformed JSON is a 400, even when the host parser throws', async () => {
+  const { default: handler } = await import('../api/open.js');
+  const { defaultDeps } = await import('../api/open.js');
+  const deps = defaultDeps(); const old = deps.wallet; deps.wallet = {};
+  const res = { setHeader() {}, end(t) { this.text = t; } };
+  try { await handler({ method: 'POST', get body() { throw new Error('Invalid JSON'); } }, res); } finally { deps.wallet = old; }
+  assert.equal(res.statusCode, 400);
+});

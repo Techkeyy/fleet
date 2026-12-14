@@ -94,9 +94,11 @@ export async function handleOpen({ method, body } = {}, deps = defaultDeps()) {
 }
 
 async function readBody(req) {
-  if (req.body !== undefined) {
-    if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch { return null; } }
-    return req.body;
+  let body;
+  try { body = req.body; } catch { return null; } // Vercel's parser throws here on malformed JSON
+  if (body !== undefined) {
+    if (typeof body === 'string') { try { return JSON.parse(body); } catch { return null; } }
+    return body;
   }
   let raw = '';
   for await (const chunk of req) { raw += chunk; if (raw.length > 4096) return null; }
