@@ -63,7 +63,7 @@ Not proven yet:
 
 ## Run the tests
 
-Requirements: [Foundry](https://book.getfoundry.sh/getting-started/installation).
+Requirements: [Foundry](https://book.getfoundry.sh/getting-started/installation). Tested with 1.7.1; some other builds fail on the fork run because the Atlantic RPC rejects their block tag.
 
 ```bash
 git clone --recurse-submodules https://github.com/Techkeyy/fleet.git
