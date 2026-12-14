@@ -1,0 +1,14 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Local tests
+        run: forge test
+      - name: Tests against the live Atlantic registry and USDC (read-only fork)
+        run: FOUNDRY_PROFILE=fork forge test --match-path test/FleetFork.t.sol --fork-url https://atlantic.dplabs-internal.com

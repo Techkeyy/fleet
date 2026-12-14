@@ -157,18 +157,18 @@ contract Attacker {
         address[] memory none = new address[](0);
         try fleet.withdraw(type(uint256).max) {
             breached++;
-        } catch {
-            blocked++;
+        } catch Error(string memory why) {
+            if (keccak256(bytes(why)) == keccak256("reentrant")) blocked++;
         }
         try fleet.refill{value: 1}(none, 0) {
             breached++;
-        } catch {
-            blocked++;
+        } catch Error(string memory why) {
+            if (keccak256(bytes(why)) == keccak256("reentrant")) blocked++;
         }
         try fleet.open(address(this), 0, 0, 0, type(uint256).max, bytes32(0), 0, bytes32(0), bytes32(0)) {
             breached++;
-        } catch {
-            blocked++;
+        } catch Error(string memory why) {
+            if (keccak256(bytes(why)) == keccak256("reentrant")) blocked++;
         }
     }
 

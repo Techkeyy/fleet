@@ -119,5 +119,12 @@ contract FleetForkTest is AuthSigner {
         (uint256 amount, uint256 readyBlock) = reg.withdrawalOf(address(fleet));
         assertEq(amount, 1 ether);
         assertGt(readyBlock, block.number);
+
+        vm.roll(readyBlock + 1);
+        uint256 before = owner.balance;
+        vm.prank(owner);
+        fleet.claimVault();
+        assertEq(owner.balance - before, 1 ether);
+        assertEq(reg.lockedBalanceOf(address(fleet)), 0);
     }
 }

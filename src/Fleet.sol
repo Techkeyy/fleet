@@ -24,6 +24,8 @@ interface IUSDC {
 contract Fleet is ISponsor {
     uint256 public constant MARGIN_BPS = 1000; // charge = worst-case gas cost + 10%
     uint256 public constant REFILL_BONUS_BPS = 500; // refillers get 5% more USDC than the PROS price
+    uint256 public constant MAX_PRICE_STEP_BPS = 2000; // one price change moves at most 20%
+    uint256 public constant PRICE_DELAY = 1 days; // and at most once a day
     uint256 private constant SCALE = 1e18 * 10000; // 1e18 wei per PROS, 10000 bps
 
     struct Account {
@@ -36,6 +38,7 @@ contract Fleet is ISponsor {
     address public immutable owner;
 
     uint64 public price; // USDC base units per 1 PROS (1e18 wei)
+    uint64 public priceSetAt; // timestamp of the last price change
     mapping(address => Account) public accounts;
     uint256 public earned; // collected USDC that refillers can claim
     /// Reentrancy lock. Kept out of the `price` slot: willPay reads that slot, so writing it on every
@@ -66,6 +69,7 @@ contract Fleet is ISponsor {
         usdc = IUSDC(_usdc);
         owner = _owner;
         price = _price;
+        priceSetAt = uint64(block.timestamp);
     }
 
     /// @dev Called by the node as the transaction sender. Never reverts for bad input: it returns
@@ -76,10 +80,9 @@ contract Fleet is ISponsor {
         }
         uint256 charge = quote(ctx.gasLimit, uint128(ctx.maxFeePerGas));
         Account memory a = accounts[msg.sender];
-        uint256 spent = uint256(a.spent) + charge;
-        if (charge > abi.decode(ctx.payerData, (uint256)) || a.credit < charge || spent > type(uint128).max) {
-            return false;
-        }
+        if (charge > abi.decode(ctx.payerData, (uint256)) || charge > a.credit) return false;
+        uint256 spent = uint256(a.spent) + charge; // cannot overflow: charge <= a.credit
+        if (spent > type(uint128).max) return false;
         a.credit -= uint128(charge);
         a.spent = uint128(spent);
         accounts[msg.sender] = a;
@@ -163,9 +166,14 @@ contract Fleet is ISponsor {
         emit Refilled(msg.sender, msg.value, out);
     }
 
+    /// @notice Moves the price by at most 20%, at most once a day, so the owner cannot spike or crash it.
     function setPrice(uint64 newPrice) external onlyOwner {
         require(newPrice != 0, "zero price");
+        require(block.timestamp >= priceSetAt + PRICE_DELAY, "price set too recently");
+        uint256 step = uint256(price) * MAX_PRICE_STEP_BPS / 10000;
+        require(newPrice <= price + step && newPrice >= price - step, "price step too big");
         price = newPrice;
+        priceSetAt = uint64(block.timestamp);
         emit PriceSet(newPrice);
     }
 

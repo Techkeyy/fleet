@@ -18,12 +18,12 @@ One contract, `src/Fleet.sol`, Solidity 0.8.24, evm `paris`, optimizer 200. No d
 4. `withdraw(uint256 amount)`: msg.sender's credit only; `type(uint256).max` means all. Never pausable.
 5. `collect(address[] users)`: anyone; moves each `spent` into `earned`.
 6. `refill(address[] users, uint256 minUsdcOut) payable`: collect, then `out = msg.value * price * (10000 + REFILL_BONUS_BPS) / (1e18 * 10000)` rounded down; require out <= earned and out >= minUsdcOut; `registry.lockFor{value}(address(this))`; pay out to msg.sender.
-7. Owner only: `setPrice(uint64)` (non-zero), `setMaxGasPrice(uint256)`, `exitVault()` (registry.withdraw of full locked balance), `claimVault()` (registry.claim, then send the received PROS to owner).
+7. Owner only: `setPrice(uint64)` (non-zero, at most 20% up or down, at most once per day), `setMaxGasPrice(uint256)`, `exitVault()` (registry.withdraw of full locked balance), `claimVault()` (registry.claim, then send the received PROS to owner).
 8. `supportsInterface`: true for 0x01ffc9a7 and 0x1e0cf379, false for 0xffffffff. `receive()` accepts PROS from the registry only.
 
 ## Invariants
 - I1 `usdc.balanceOf(fleet) >= sum(credit) + sum(spent) + earned`
-- I2 no owner function changes any credit or moves USDC
+- I2 no owner function changes any credit or moves USDC directly
 - I3 at a constant price, USDC charged for a transaction always buys back at least `gasLimit * maxFeePerGas` PROS through `refill`
 - I4 willPay writes exactly one storage slot, the sender's
 - I5 charge never exceeds the signed maximum
@@ -37,3 +37,17 @@ One contract, `src/Fleet.sol`, Solidity 0.8.24, evm `paris`, optimizer 200. No d
 | Vault empty or exiting | can still withdraw credit | no cost |
 | Nobody refills | can still withdraw credit | owner or anyone can refill later |
 | Price rises between charge and refill | protected by signed max | can lose; disclosed limit |
+
+## What the owner can and cannot do
+Can: move the price up to 20% once a day; set the gas price cap, which can stop sponsorship; take the whole PROS vault out through `exitVault` and `claimVault`; refill like anyone else.
+Cannot: touch a user's credit, pause withdrawals, or charge above the maximum a user signed. The owner address is fixed at deployment.
+
+## Known limits
+- Users pay for the gas they reserve, not the gas they use. Size the gas limit tightly.
+- Sign a maximum close to the quote. A loose maximum lets a price change charge more.
+- The price is set by the owner, not an oracle. If PROS rises faster than the price moves, the vault loses money.
+- `open` can be copied by another helper, who then earns the helper fee. The user's credit and activation are the same either way.
+- `collect` writes the charged user's slot, so calling it can serialise that user's own transactions. It does not affect other users.
+- `Charged` can be emitted by calling `willPay` directly. It is proof of a USDC charge, not of a sponsored transaction. Check the receipt too.
+- Withdrawing needs gas. If the vault is down, the user needs a little PROS.
+- If Circle pauses USDC or blocks Fleet's address, balances are stuck until that is lifted.

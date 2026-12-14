@@ -69,6 +69,12 @@ contract FleetTest is AuthSigner {
         fleet.open{value: value}(u, amount, fee, 0, type(uint256).max, salt, v, r, s);
     }
 
+    /// Sets a price directly, skipping the owner's step and delay limits.
+    function _forcePrice(uint64 p) internal {
+        vm.store(address(fleet), bytes32(0), bytes32(uint256(fleet.priceSetAt()) << 64 | p));
+        assertEq(fleet.price(), p);
+    }
+
     function _fund(uint256 credit) internal {
         _open(user, userPk, credit, 0, 0);
     }
@@ -226,8 +232,7 @@ contract FleetTest is AuthSigner {
 
     function test_payoff_declined_quoteOverflowSaturates() public {
         _fund(1_000_000);
-        vm.prank(owner);
-        fleet.setPrice(type(uint64).max);
+        _forcePrice(type(uint64).max);
         assertEq(fleet.quote(type(uint64).max, type(uint128).max), type(uint256).max);
         _assertDeclined(user, _ctx(user, type(uint64).max, type(uint128).max, abi.encode(type(uint256).max)));
     }
@@ -273,8 +278,7 @@ contract FleetTest is AuthSigner {
         _fund(1_000_000);
         vm.prank(user);
         fleet.willPay(_std()); // charged at 0.62
-        vm.prank(owner);
-        fleet.setPrice(1_000_000); // price rises to $1.00
+        _forcePrice(1_000_000); // price rises to $1.00
         // the user is protected: the same signed max no longer covers the new quote
         _assertDeclined(user, _std());
         // fleet can lose: full refill of W now costs 10500 > earned 6820
@@ -294,8 +298,7 @@ contract FleetTest is AuthSigner {
     function testFuzz_I3_chargeBuysBackWorstCasePROS(uint64 price_, uint64 gl, uint256 mf) public {
         price_ = uint64(bound(price_, 1, type(uint64).max));
         mf = bound(mf, 0, 1e24);
-        vm.prank(owner);
-        fleet.setPrice(price_);
+        _forcePrice(price_);
         uint256 w = uint256(gl) * mf;
         uint256 charge = fleet.quote(gl, uint128(mf));
         // pure inequality: refill pays out <= charge for w wei
@@ -322,8 +325,7 @@ contract FleetTest is AuthSigner {
         price_ = uint64(bound(price_, 1, type(uint64).max));
         mf = uint128(bound(mf, 0, 1e24));
         value = bound(value, 0, 1e30);
-        vm.prank(owner);
-        fleet.setPrice(price_);
+        _forcePrice(price_);
         // quote = ceil(exact): q*S >= exact and (q-1)*S < exact
         uint256 exact = uint256(gl) * mf * price_ * 11000;
         uint256 q = fleet.quote(gl, mf);
@@ -498,8 +500,9 @@ contract FleetTest is AuthSigner {
         vm.startPrank(owner);
         vm.expectRevert("zero price");
         fleet.setPrice(0);
-        fleet.setPrice(5);
-        assertEq(fleet.price(), 5);
+        skip(1 days);
+        fleet.setPrice(PRICE + 1);
+        assertEq(fleet.price(), PRICE + 1);
         fleet.setMaxGasPrice(77);
         assertEq(reg.maxGasPriceOf(address(fleet)), 77);
         vm.stopPrank();
@@ -550,6 +553,54 @@ contract FleetTest is AuthSigner {
     // ------------------------------------------------------------ reentrancy
 
     /// An EOA with code (EIP-7702 style) receives the forwarded PROS and tries to reenter.
+    function test_setPrice_stepAndDelayLimits() public {
+        vm.startPrank(owner);
+        vm.expectRevert("price set too recently");
+        fleet.setPrice(PRICE);
+        skip(1 days);
+        vm.expectRevert("price step too big");
+        fleet.setPrice(744_001);
+        vm.expectRevert("price step too big");
+        fleet.setPrice(495_999);
+        fleet.setPrice(744_000); // exactly +20%
+        vm.expectRevert("price set too recently");
+        fleet.setPrice(744_000);
+        skip(1 days);
+        fleet.setPrice(595_200); // exactly -20%
+        vm.stopPrank();
+        assertEq(fleet.price(), 595_200);
+    }
+
+    /// quote saturates while the account already has `spent`: must decline, not revert.
+    function test_payoff_declined_quoteSaturates_withSpentNonZero() public {
+        _fund(1_000_000);
+        vm.prank(user);
+        assertTrue(fleet.willPay(_std()));
+        _forcePrice(type(uint64).max);
+        _assertDeclined(user, _ctx(user, type(uint64).max, type(uint128).max, abi.encode(type(uint256).max)));
+    }
+
+    function test_collect_duplicateUsersCountOnce() public {
+        _fund(1_000_000);
+        vm.prank(user);
+        assertTrue(fleet.willPay(_std()));
+        address[] memory us = new address[](2);
+        us[0] = user;
+        us[1] = user;
+        fleet.collect(us);
+        assertEq(fleet.earned(), CHARGE);
+    }
+
+    function test_chargeThenWithdrawAll_chargeNotRecoverable() public {
+        _fund(1_000_000);
+        vm.prank(user);
+        assertTrue(fleet.willPay(_std()));
+        vm.prank(user);
+        fleet.withdraw(type(uint256).max);
+        assertEq(usdc.balanceOf(user), 1_000_000 - CHARGE);
+        assertEq(usdc.balanceOf(address(fleet)), CHARGE);
+    }
+
     function test_reentrancy_throughOpenPROSForward() public {
         Attacker tpl = new Attacker(address(fleet));
         vm.etch(user, address(tpl).code);

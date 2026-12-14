@@ -89,7 +89,11 @@ contract Handler is AuthSigner {
         (bytes32 h0, uint256 b0) = _snap();
         vm.startPrank(owner);
         op %= 4;
-        if (op == 0) fleet.setPrice(uint64(bound(x, 1, 5e6)));
+        if (op == 0) {
+            skip(1 days);
+            uint256 p = fleet.price();
+            fleet.setPrice(uint64(bound(x, p - p / 5, p + p / 5)));
+        }
         else if (op == 1) fleet.setMaxGasPrice(x);
         else if (op == 2) try fleet.exitVault() {} catch {}
         else {
