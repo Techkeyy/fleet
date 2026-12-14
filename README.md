@@ -44,7 +44,8 @@ flowchart LR
 | USDC held covers all credit, spent and earned | Invariant test, local | `invariant_I1_solvent` |
 | The owner cannot change credit or move USDC directly | Tested locally, invariant | `test_accessControl_ownerFunctions`, `invariant_I2_ownerCannotTouchCreditOrUSDC` |
 | `willPay` writes the sender's storage slot and no other | Tested locally | `test_I4_willPayWritesExactlyOneSlot_theSenders` |
-| The charge stays when the app call reverts | Modelled locally. The Pharos kit's `SPONSOR_POLICY_NOTES` describes this behaviour. Not yet confirmed on chain | `test_localModel_approvedThenTargetReverts_chargeStays` |
+| Pharos keeps a sponsor's charge when the app call reverts | Confirmed live on Pharos's own ChallengeSponsor: the call failed, the sender paid 0 PROS, the budget was still spent. Modelled locally for Fleet, not yet run through Fleet | [`evidence/live-envelope.json`](evidence/live-envelope.json), `test_localModel_approvedThenTargetReverts_chargeStays` |
+| The client's `0x53` transactions are accepted by the network | Confirmed live, one succeeding call and one reverting call | [`0x0d76f3ff`](https://atlantic.pharosscan.xyz/tx/0x0d76f3ff7f9a9e10a779e396c7212c63448590b9aa648edc78fd4c74de26419c), [`0x22acb898`](https://atlantic.pharosscan.xyz/tx/0x22acb898cb59899f6078b56925493e8d7c3436552fa7e8f223ad2feedfd10b38) |
 | `open` works with a real USDC authorization | Fork test, live Atlantic with Circle test USDC | `test_fork_open_realUSDC_thenWithdraw` |
 | `refill` works against the live registry | Fork test | `test_fork_refill_realRegistry_lockFor` |
 | Direct `lockFor` works against the live registry | Fork test | `test_fork_directLockFor_realRegistry` |
@@ -56,7 +57,7 @@ flowchart LR
 Not proven yet:
 
 - A `0x53` transaction sent through Fleet on Pharos. None has been sent.
-- That Pharos keeps the charge when an app call reverts. The local test models it; only a live receipt can confirm it.
+- That Fleet's own USDC charge survives a reverting call on the live network.
 - Fleet with a funded vault. The contract is deployed, but the vault holds no PROS yet, so it cannot sponsor anything.
 - How the vault performs when PROS moves a lot against the posted price.
 - An external audit.
@@ -78,6 +79,19 @@ FOUNDRY_PROFILE=fork forge test --match-path test/FleetFork.t.sol --fork-url htt
 ```
 
 The fork run has 5 tests.
+
+## Client
+
+`client/` is a small JavaScript library and command line tool (ethers v6). It signs the USDC authorization, previews a sponsored transaction and explains why it would fail, sends it, and reports who paid.
+
+```bash
+cd client
+npm ci
+npm test
+node bin/fleet.js doctor   # read-only check of the live contract
+```
+
+Until the vault is funded, `doctor` reports it as empty. One test needs `anvil` and skips without it.
 
 ## Contract functions
 

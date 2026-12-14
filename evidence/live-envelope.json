@@ -1,0 +1,38 @@
+{
+  "chainId": 688689,
+  "sender": "0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D",
+  "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "results": [
+    {
+      "name": "target succeeds",
+      "hash": "0x0d76f3ff7f9a9e10a779e396c7212c63448590b9aa648edc78fd4c74de26419c",
+      "hashMatchesOurs": true,
+      "block": 34625647,
+      "status": 1,
+      "type": "0x53",
+      "gasUsed": "34266",
+      "effectiveGasPrice": "1000000000",
+      "sponsorLogs": 1,
+      "senderProsPaidWei": "0",
+      "budgetBeforeWei": "20000000000000000",
+      "budgetAfterWei": "19900000000000000",
+      "budgetSpentWei": "100000000000000"
+    },
+    {
+      "name": "target reverts",
+      "hash": "0x22acb898cb59899f6078b56925493e8d7c3436552fa7e8f223ad2feedfd10b38",
+      "hashMatchesOurs": true,
+      "block": 34625659,
+      "status": 0,
+      "type": "0x53",
+      "gasUsed": "34233",
+      "effectiveGasPrice": "1000000000",
+      "sponsorLogs": 1,
+      "senderProsPaidWei": "0",
+      "budgetBeforeWei": "19900000000000000",
+      "budgetAfterWei": "19800000000000000",
+      "budgetSpentWei": "100000000000000"
+    }
+  ]
+}

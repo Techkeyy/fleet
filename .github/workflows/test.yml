@@ -14,3 +14,18 @@ jobs:
         run: forge test
       - name: Tests against the live Atlantic registry and USDC (read-only fork)
         run: FOUNDRY_PROFILE=fork forge test --match-path test/FleetFork.t.sol --fork-url https://atlantic.dplabs-internal.com
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.7.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
