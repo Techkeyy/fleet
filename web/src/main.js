@@ -277,7 +277,7 @@ function renderReview() {
   const r = app.review;
   const key = JSON.stringify([r?.kind, r?.at, r?.pv?.ok, locked()]);
   if (!changed('review', key)) return;
-  for (const id of ['review-send', 'review-wd']) $(id).hidden = true;
+  for (const id of ['review-send', 'review-wd']) { $(id).hidden = true; $(id).replaceChildren(); }
   if (!r) return;
   const box = $(r.kind === 'withdraw' ? 'review-wd' : 'review-send');
   box.hidden = false;
