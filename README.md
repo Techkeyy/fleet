@@ -34,6 +34,25 @@ flowchart LR
 - **The margin.** At a constant price, each charge buys back at least the worst-case gas in PROS, with about 4.8% left over (1.10 / 1.05).
 - **The limit.** A price rise between a charge and a refill can cost the vault. The signed maximum caps what a user is charged, but not the USDC value of the PROS the vault buys later. The owner can move the price by at most 20% once a day.
 
+## Live run on Pharos Atlantic
+
+On 2026-12-15 Fleet ran end to end with a funded vault. The test user was a new wallet holding USDC and 1 wei of PROS, the amount that activates an address. In all six sponsored (`0x53`) transactions, the sender's PROS balance did not change and Fleet charged exactly the quoted USDC.
+
+| Step | Transaction | Block | Result | Paid by Fleet | USDC charged |
+|---|---|---|---|---|---|
+| A gives the test user 5 USDC | [`0xd342667c`](https://atlantic.pharosscan.xyz/tx/0xd342667c520a6adf85984e40a820d81d93ad21d91093831a83189b3a4e11a362) | 34681834 | success | no | none |
+| Website helper submits the user's signed deposit | [`0x1e45a8c6`](https://atlantic.pharosscan.xyz/tx/0x1e45a8c61de85769b35b6ccdb0699f016b1d18d9d99f66a4db7729230173dd8a) | 34681849 | success | no | none |
+| User sends 0.5 USDC, fee paid by Fleet | [`0xefa9ff49`](https://atlantic.pharosscan.xyz/tx/0xefa9ff49c158757a1f66f4e923ed8b0d1e463de5d263b511e2a8c3f4bc7d7eda) | 34681866 | success | yes | 0.000069 |
+| User calls an app that fails, fee paid by Fleet | [`0xd7e8af43`](https://atlantic.pharosscan.xyz/tx/0xd7e8af43c078a3daf91b8a3b910313e35069049108ddda35417bc0cf8465a304) | 34681882 | reverted, on purpose | yes | 0.000069 |
+| A loads 2 USDC | [`0x7fa44199`](https://atlantic.pharosscan.xyz/tx/0x7fa44199826c1373ca49bf94c764acceb34e46b1e50fd8acc87bae0495275180) | 34681912 | success | no | none |
+| A calls an app, fee paid by Fleet | [`0x2eec00a8`](https://atlantic.pharosscan.xyz/tx/0x2eec00a8cbad3815d875f372a6f14ce3d25ceda3b63771c89e136cc9039f79a4) | 34681928 | success | yes | 0.000045 |
+| A calls an app that fails, fee paid by Fleet | [`0x29858355`](https://atlantic.pharosscan.xyz/tx/0x298583552f45d237bdb44cfa501859490c721109d66768adafc7e02e57359f03) | 34681947 | reverted, on purpose | yes | 0.000069 |
+| A refills the vault for the collected USDC | [`0xc5867539`](https://atlantic.pharosscan.xyz/tx/0xc5867539211051293ca0d4639f63a90db3d70d02aa51a3c9b9addb43a8f3dd35) | 34681959 | success | no | none |
+| User withdraws all credit, fee paid by Fleet | [`0x57fb2f87`](https://atlantic.pharosscan.xyz/tx/0x57fb2f87a6741addbfc1822743212060989bb2d55b33a1659bfbd417690651b8) | 34681975 | success | yes | 0.000113 |
+| A withdraws all credit, fee paid by Fleet | [`0xdd0e52ca`](https://atlantic.pharosscan.xyz/tx/0xdd0e52ca51197d7ac5313d07a565d8587904f1d1a7b5a163fbb04d625b220ecf) | 34681990 | success | yes | 0.000113 |
+
+The vault held 50.000000000 PROS before the run and 50.000091473 after it. One refill from the collected USDC covered the cost of all six transactions. The refiller was the team's own wallet, so this shows the mechanism works, not that outside sellers will show up. Balances before and after each step, with block heights, are in [`evidence/live-fleet.json`](evidence/live-fleet.json), written by `client/scripts/live-fleet.mjs`.
+
 ## What is proven and what is not
 
 | Claim | Status | Evidence |
@@ -44,7 +63,9 @@ flowchart LR
 | USDC held covers all credit, spent and earned | Invariant test, local | `invariant_I1_solvent` |
 | The owner cannot change credit or move USDC directly | Tested locally, invariant | `test_accessControl_ownerFunctions`, `invariant_I2_ownerCannotTouchCreditOrUSDC` |
 | `willPay` writes the sender's storage slot and no other | Tested locally | `test_I4_willPayWritesExactlyOneSlot_theSenders` |
-| Pharos keeps a sponsor's charge when the app call reverts | Confirmed live on Pharos's own ChallengeSponsor: the call failed, the sender paid 0 PROS, the budget was still spent. Modelled locally for Fleet, not yet run through Fleet | [`evidence/live-envelope.json`](evidence/live-envelope.json), `test_localModel_approvedThenTargetReverts_chargeStays` |
+| A user with USDC and no spendable PROS can send a transaction paid by Fleet | Confirmed live | [`0xefa9ff49`](https://atlantic.pharosscan.xyz/tx/0xefa9ff49c158757a1f66f4e923ed8b0d1e463de5d263b511e2a8c3f4bc7d7eda) |
+| Fleet keeps its USDC charge when the app call reverts | Confirmed live, twice | [`0xd7e8af43`](https://atlantic.pharosscan.xyz/tx/0xd7e8af43c078a3daf91b8a3b910313e35069049108ddda35417bc0cf8465a304), [`0x29858355`](https://atlantic.pharosscan.xyz/tx/0x298583552f45d237bdb44cfa501859490c721109d66768adafc7e02e57359f03) |
+| Collected USDC refills the vault | Confirmed live, with the team as refiller | [`0xc5867539`](https://atlantic.pharosscan.xyz/tx/0xc5867539211051293ca0d4639f63a90db3d70d02aa51a3c9b9addb43a8f3dd35) |
 | The client's `0x53` transactions are accepted by the network | Confirmed live, one succeeding call and one reverting call | [`0x0d76f3ff`](https://atlantic.pharosscan.xyz/tx/0x0d76f3ff7f9a9e10a779e396c7212c63448590b9aa648edc78fd4c74de26419c), [`0x22acb898`](https://atlantic.pharosscan.xyz/tx/0x22acb898cb59899f6078b56925493e8d7c3436552fa7e8f223ad2feedfd10b38) |
 | `open` works with a real USDC authorization | Fork test, live Atlantic with Circle test USDC | `test_fork_open_realUSDC_thenWithdraw` |
 | `refill` works against the live registry | Fork test | `test_fork_refill_realRegistry_lockFor` |
@@ -56,9 +77,7 @@ flowchart LR
 
 Not proven yet:
 
-- A `0x53` transaction sent through Fleet on Pharos. None has been sent.
-- That Fleet's own USDC charge survives a reverting call on the live network.
-- Fleet with a funded vault. The contract is deployed, but the vault holds no PROS yet, so it cannot sponsor anything.
+- Use by people outside the team, or a refill by an outside PROS seller.
 - How the vault performs when PROS moves a lot against the posted price.
 - An external audit.
 
@@ -84,7 +103,7 @@ The fork run has 5 tests.
 
 [fleet-pharos.vercel.app](https://fleet-pharos.vercel.app) runs the whole flow in a browser on Pharos Atlantic testnet: create a test account, load USDC, send without PROS, withdraw. The source is in `web/`.
 
-Loading and sending stay off until Fleet's vault is funded. The page reads the vault live and switches on by itself. A small helper submits each first deposit for a fixed 0.01 USDC fee.
+The page reads the vault live and switches loading and sending off when it cannot pay. A small helper submits each first deposit for a fixed 0.01 USDC fee.
 
 ## Client
 
@@ -97,7 +116,9 @@ npm test
 node bin/fleet.js doctor   # read-only check of the live contract
 ```
 
-Until the vault is funded, `doctor` reports it as empty. One test needs `anvil` and skips without it.
+If Circle's faucet is down for Pharos, claim test USDC on Arc Testnet and move it over with `scripts/bridge-usdc.mjs`, which uses Circle's CCTP bridge.
+
+One test needs `anvil` and skips without it.
 
 ## Contract functions
 
@@ -161,7 +182,7 @@ The owner address is fixed at deployment.
 - 5 fork tests pass against the live Atlantic registry and Circle's test USDC.
 - An independent review by an AI agent found no critical issues, and its fixes are in.
 - Deployed on Atlantic with a 2 gwei gas price cap. Details are in [`deployments/688689.json`](deployments/688689.json).
-- The vault is not funded yet, so no `0x53` transaction has been sent through Fleet.
+- The vault is funded with 50 PROS from the challenge's Event Treasury, and six `0x53` transactions have been paid by Fleet.
 
 ## Specification
 

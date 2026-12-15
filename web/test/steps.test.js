@@ -108,8 +108,10 @@ test('amounts and addresses', () => {
   for (const bad of ['', 'abc', '-1', '1.1234567', '1e3']) assert.equal(S.parseAmount(bad).ok, false, bad);
   assert.equal(S.parseRecipient('nope').ok, false);
   assert.equal(S.parseRecipient(from.toLowerCase()).value, from);
-  const wrongCase = from.slice(0, 12) + from.slice(12).toUpperCase();
-  if (wrongCase !== from && wrongCase !== from.toUpperCase()) assert.equal(S.parseRecipient(wrongCase).ok, false);
+  // Fixed address: upper-casing part of a random one can give an all-capitals address, which is valid.
+  const fixed = '0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B';
+  assert.equal(S.parseRecipient(fixed).value, fixed);
+  assert.equal(S.parseRecipient(fixed.replace('c6c27D', 'C6c27D')).ok, false);
 });
 
 test('formatting', () => {

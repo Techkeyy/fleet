@@ -66,11 +66,13 @@ test('fork: open signature is accepted by the real contracts; balance; preview; 
   const o2 = await F.signOpen(user, { amount: F.parseUsdc('1'), helperFee: 0n }, cfg);
   await assert.rejects(F.submitOpen(helperW, { ...o2, helperFee: F.parseUsdc('0.5') }, cfg).then((s) => s.wait()));
 
-  // Preview on the fork: real registry state. Vault is empty on Atlantic, so only that reason appears.
+  // Preview on the fork: it must agree with the real vault, funded or not.
   const data = F.fleetIface.encodeFunctionData('withdraw', [F.MAX_UINT256]);
   const prep = await F.prepare(provider, cfg, { from: user.address, to: cfg.fleet, data }, { gasLimit: 120000n });
   let pv = await F.preview(provider, prep);
-  assert.deepEqual(pv.reasons.map((r) => r.code), ['VAULT_EMPTY']);
+  const locked = pv.facts.vaultPros;
+  const vaultReason = locked === 0n ? ['VAULT_EMPTY'] : locked < pv.facts.maxGasPriceWei * F.WATER_LEVEL_GAS ? ['VAULT_BELOW_MINIMUM'] : [];
+  assert.deepEqual(pv.reasons.map((r) => r.code), vaultReason);
   // Fund the vault on the fork only, then willPay (real code, exact context) returns true.
   const reg = new ethers.Contract(cfg.registry, ['function lockFor(address) payable'], helperW);
   await (await reg.lockFor(cfg.fleet, { value: ethers.parseEther('50') })).wait();

@@ -1,0 +1,280 @@
+{
+  "chainId": 688689,
+  "fleet": "0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B",
+  "testUser": "0xd490B3475161c3E300114C60084C8d450984BbE9",
+  "walletA": "0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D",
+  "steps": [
+    {
+      "name": "A gives the test user 5 USDC",
+      "hash": "0xd342667c520a6adf85984e40a820d81d93ad21d91093831a83189b3a4e11a362",
+      "block": 34681834,
+      "type": "0x2",
+      "status": 1,
+      "gasUsed": "62147",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xd490B3475161c3E300114C60084C8d450984BbE9",
+      "before": {
+        "pros": "0",
+        "usdc": "0",
+        "credit": "0",
+        "spent": "0",
+        "vault": "50000000000000000000"
+      },
+      "after": {
+        "pros": "0",
+        "usdc": "5000000",
+        "credit": "0",
+        "spent": "0",
+        "vault": "50000000000000000000"
+      }
+    },
+    {
+      "name": "Website helper submits the user's signed deposit",
+      "hash": "0x1e45a8c61de85769b35b6ccdb0699f016b1d18d9d99f66a4db7729230173dd8a",
+      "block": 34681849,
+      "type": "0x2",
+      "status": 1,
+      "gasUsed": "193577",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xd490B3475161c3E300114C60084C8d450984BbE9",
+      "before": {
+        "pros": "0",
+        "usdc": "5000000",
+        "credit": "0",
+        "spent": "0",
+        "vault": "50000000000000000000"
+      },
+      "after": {
+        "pros": "1",
+        "usdc": "1000000",
+        "credit": "3990000",
+        "spent": "0",
+        "vault": "50000000000000000000"
+      }
+    },
+    {
+      "name": "User sends 0.5 USDC, fee paid by Fleet",
+      "hash": "0xefa9ff49c158757a1f66f4e923ed8b0d1e463de5d263b511e2a8c3f4bc7d7eda",
+      "block": 34681866,
+      "type": "0x53",
+      "status": 1,
+      "gasUsed": "57420",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xd490B3475161c3E300114C60084C8d450984BbE9",
+      "before": {
+        "pros": "1",
+        "usdc": "1000000",
+        "credit": "3990000",
+        "spent": "0",
+        "vault": "50000000000000000000"
+      },
+      "after": {
+        "pros": "1",
+        "usdc": "500000",
+        "credit": "3989931",
+        "spent": "69",
+        "vault": "49999942580000000000"
+      },
+      "result": "SUCCESS",
+      "quoted": "69",
+      "signedMax": "73",
+      "charged": "69",
+      "gasLimit": "100344"
+    },
+    {
+      "name": "User calls an app that fails, fee paid by Fleet",
+      "hash": "0xd7e8af43c078a3daf91b8a3b910313e35069049108ddda35417bc0cf8465a304",
+      "block": 34681882,
+      "type": "0x53",
+      "status": 0,
+      "gasUsed": "33841",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xd490B3475161c3E300114C60084C8d450984BbE9",
+      "before": {
+        "pros": "1",
+        "usdc": "500000",
+        "credit": "3989931",
+        "spent": "69",
+        "vault": "49999942580000000000"
+      },
+      "after": {
+        "pros": "1",
+        "usdc": "500000",
+        "credit": "3989862",
+        "spent": "138",
+        "vault": "49999908739000000000"
+      },
+      "result": "TARGET_REVERTED",
+      "quoted": "69",
+      "signedMax": "73",
+      "charged": "69",
+      "gasLimit": "100000"
+    },
+    {
+      "name": "A loads 2 USDC",
+      "hash": "0x7fa44199826c1373ca49bf94c764acceb34e46b1e50fd8acc87bae0495275180",
+      "block": 34681912,
+      "type": "0x2",
+      "status": 1,
+      "gasUsed": "114399",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D",
+      "before": {
+        "pros": "12866813000000000",
+        "usdc": "10500000",
+        "credit": "0",
+        "spent": "0",
+        "vault": "49999908739000000000"
+      },
+      "after": {
+        "pros": "12752414000000000",
+        "usdc": "8500000",
+        "credit": "2000000",
+        "spent": "0",
+        "vault": "49999908739000000000"
+      }
+    },
+    {
+      "name": "A calls an app, fee paid by Fleet",
+      "hash": "0x2eec00a8cbad3815d875f372a6f14ce3d25ceda3b63771c89e136cc9039f79a4",
+      "block": 34681928,
+      "type": "0x53",
+      "status": 1,
+      "gasUsed": "33874",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D",
+      "before": {
+        "pros": "12752414000000000",
+        "usdc": "8500000",
+        "credit": "2000000",
+        "spent": "0",
+        "vault": "49999908739000000000"
+      },
+      "after": {
+        "pros": "12752414000000000",
+        "usdc": "8500000",
+        "credit": "1999955",
+        "spent": "45",
+        "vault": "49999874865000000000"
+      },
+      "result": "SUCCESS",
+      "quoted": "45",
+      "signedMax": "48",
+      "charged": "45",
+      "gasLimit": "64827"
+    },
+    {
+      "name": "A calls an app that fails, fee paid by Fleet",
+      "hash": "0x298583552f45d237bdb44cfa501859490c721109d66768adafc7e02e57359f03",
+      "block": 34681947,
+      "type": "0x53",
+      "status": 0,
+      "gasUsed": "33841",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D",
+      "before": {
+        "pros": "12752414000000000",
+        "usdc": "8500000",
+        "credit": "1999955",
+        "spent": "45",
+        "vault": "49999874865000000000"
+      },
+      "after": {
+        "pros": "12752414000000000",
+        "usdc": "8500000",
+        "credit": "1999886",
+        "spent": "114",
+        "vault": "49999841024000000000"
+      },
+      "result": "TARGET_REVERTED",
+      "quoted": "69",
+      "signedMax": "73",
+      "charged": "69",
+      "gasLimit": "100000"
+    },
+    {
+      "name": "A refills the vault for the collected USDC",
+      "hash": "0xc5867539211051293ca0d4639f63a90db3d70d02aa51a3c9b9addb43a8f3dd35",
+      "block": 34681959,
+      "type": "0x2",
+      "status": 1,
+      "gasUsed": "120026",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D",
+      "before": {
+        "pros": "12752414000000000",
+        "usdc": "8500000",
+        "credit": "1999886",
+        "spent": "114",
+        "vault": "49999841024000000000"
+      },
+      "after": {
+        "pros": "12245291225806452",
+        "usdc": "8500251",
+        "credit": "1999886",
+        "spent": "0",
+        "vault": "50000228120774193548"
+      },
+      "prosSold": "387096774193548",
+      "usdcCollected": "252"
+    },
+    {
+      "name": "User withdraws all credit, fee paid by Fleet",
+      "hash": "0x57fb2f87a6741addbfc1822743212060989bb2d55b33a1659bfbd417690651b8",
+      "block": 34681975,
+      "type": "0x53",
+      "status": 1,
+      "gasUsed": "68324",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xd490B3475161c3E300114C60084C8d450984BbE9",
+      "before": {
+        "pros": "1",
+        "usdc": "500000",
+        "credit": "3989862",
+        "spent": "0",
+        "vault": "50000228120774193548"
+      },
+      "after": {
+        "pros": "1",
+        "usdc": "4489749",
+        "credit": "0",
+        "spent": "113",
+        "vault": "50000159796774193548"
+      },
+      "result": "SUCCESS",
+      "quoted": "113",
+      "signedMax": "119",
+      "charged": "113",
+      "gasLimit": "164678"
+    },
+    {
+      "name": "A withdraws all credit, fee paid by Fleet",
+      "hash": "0xdd0e52ca51197d7ac5313d07a565d8587904f1d1a7b5a163fbb04d625b220ecf",
+      "block": 34681990,
+      "type": "0x53",
+      "status": 1,
+      "gasUsed": "68324",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D",
+      "before": {
+        "pros": "12245291225806452",
+        "usdc": "8500251",
+        "credit": "1999886",
+        "spent": "0",
+        "vault": "50000159796774193548"
+      },
+      "after": {
+        "pros": "12245291225806452",
+        "usdc": "10500024",
+        "credit": "0",
+        "spent": "113",
+        "vault": "50000091472774193548"
+      },
+      "result": "SUCCESS",
+      "quoted": "113",
+      "signedMax": "119",
+      "charged": "113",
+      "gasLimit": "164678"
+    }
+  ]
+}
