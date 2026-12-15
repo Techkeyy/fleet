@@ -1,15 +1,17 @@
 import { defineConfig } from 'vite';
 import path from 'node:path';
 
-// The helper function runs on Vercel. In dev, the same handler is mounted here so the page can be exercised locally.
+// The helper function runs on Vercel. In dev, the same handlers are mounted here so the page can be exercised locally.
 // It reads HELPER_PRIVATE_KEY from the shell environment only; without it the helper reports itself offline.
 const devApi = () => ({
   name: 'fleet-dev-api',
   configureServer(server) {
-    server.middlewares.use('/api/open', async (req, res) => {
-      const { default: handler } = await server.ssrLoadModule('/api/open.js');
-      await handler(req, res);
-    });
+    for (const route of ['/api/open', '/api/starter']) {
+      server.middlewares.use(route, async (req, res) => {
+        const { default: handler } = await server.ssrLoadModule(`${route}.js`);
+        await handler(req, res);
+      });
+    }
   },
 });
 

@@ -215,7 +215,8 @@ export class FleetRefused extends Error {
 async function waitReceipt(provider, hash, timeoutMs, pollMs) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const r = await provider.send('eth_getTransactionReceipt', [hash]);
+    // A dropped connection here says nothing about the transaction, so keep asking.
+    const r = await provider.send('eth_getTransactionReceipt', [hash]).catch(() => null);
     if (r) return r;
     await new Promise((res) => setTimeout(res, pollMs));
   }
@@ -224,7 +225,7 @@ async function waitReceipt(provider, hash, timeoutMs, pollMs) {
 
 /**
  * Preview, then sign a 0x53 envelope with `wallet` (an ethers Wallet), broadcast once, wait.
- * Never resends. On timeout returns status PENDING with the hash.
+ * Never resends. On timeout returns status PENDING with the hash. If the broadcast itself errors, the thrown error carries `hash`.
  */
 export async function send(provider, wallet, prep, { timeoutMs = 120_000, pollMs = 2_000, skipPreview = false } = {}) {
   if (ethers.getAddress(wallet.address) !== prep.from) throw new Error('wallet does not match prepared sender');
@@ -237,10 +238,14 @@ export async function send(provider, wallet, prep, { timeoutMs = 120_000, pollMs
     chainId: cfg.chainId, nonce, maxPriorityFeePerGas: prep.maxPriorityFeePerGas, maxFeePerGas: prep.maxFeePerGas,
     gasLimit: prep.gasLimit, to: prep.to, value: prep.value, data: prep.data, payer: cfg.fleet, payerData: prep.payerData,
   });
-  const hash = await provider.send('eth_sendRawTransaction', [signed.raw]);
+  let hash;
+  try { hash = await provider.send('eth_sendRawTransaction', [signed.raw]); } catch (e) {
+    // The node may have refused it, or taken it and lost the answer. The caller needs the hash to tell.
+    throw Object.assign(new Error(`The broadcast returned an error: ${e?.shortMessage ?? e?.message ?? e}. Check ${signed.hash} on the explorer before sending again.`), { hash: signed.hash, cause: e });
+  }
   const receipt = await waitReceipt(provider, hash, timeoutMs, pollMs);
   if (!receipt) return { status: 'PENDING', hash, note: 'No receipt yet. Not resent. Check the hash before doing anything else.' };
-  const prosAfter = await provider.getBalance(prep.from);
+  const prosAfter = await provider.getBalance(prep.from).catch(() => null); // null means unknown
   let usdcCharged = 0n;
   for (const log of receipt.logs) {
     if (log.address.toLowerCase() !== cfg.fleet.toLowerCase()) continue;
@@ -254,9 +259,9 @@ export async function send(provider, wallet, prep, { timeoutMs = 120_000, pollMs
     status: BigInt(receipt.status) === 1n ? 'SUCCESS' : usdcCharged > 0n ? 'TARGET_REVERTED' : 'DECLINED',
     hash, block: Number(receipt.blockNumber),
     senderProsBefore: prosBefore, senderProsAfter: prosAfter,
-    senderProsPaid: prosBefore - prosAfter - prep.value,
+    senderProsPaid: prosAfter === null ? null : prosBefore - prosAfter - prep.value,
     usdcCharged,
-    sponsored: usdcCharged > 0n && prosBefore - prosAfter <= prep.value,
+    sponsored: prosAfter === null ? null : usdcCharged > 0n && prosBefore - prosAfter <= prep.value,
   };
 }
 

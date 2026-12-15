@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Live check of the 0x53 envelope on Atlantic, using Pharos's own ChallengeSponsor and ReferenceApp.
 // Wallet A sends run(1), which succeeds, then run(0), which reverts. Records who paid and the sponsor budget.
 // Usage: node scripts/live-envelope.mjs --yes   (reads PRIVATE_KEY_A from the environment)
@@ -9,6 +10,7 @@ import { signSponsoredTransaction } from '../src/sponsored_tx.js';
 const SPONSOR = '0xfa219F1493D5ee63cEbC266327E40F0A299D431B';
 const APP = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983';
 const provider = new ethers.JsonRpcProvider(ATLANTIC.rpc, ATLANTIC.chainId, { staticNetwork: true });
+if (!process.env.PRIVATE_KEY_A) { console.error('Set PRIVATE_KEY_A in the environment.'); process.exit(1); }
 const wallet = new ethers.Wallet(process.env.PRIVATE_KEY_A);
 const sponsor = new ethers.Contract(SPONSOR, ['function remainingBudgetWei(address) view returns (uint256)'], provider);
 const app = new ethers.Interface(['function run(uint256)']);

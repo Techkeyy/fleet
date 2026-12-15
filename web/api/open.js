@@ -8,7 +8,8 @@ export const HELPER_FEE = 10_000n; // 0.01 USDC
 export const MIN_AMOUNT = 100_000n; // 0.1 USDC
 export const MAX_AMOUNT = 20_000_000n; // 20 USDC
 export const MAX_VALID_SECONDS = 86_400;
-export const MIN_HELPER_BALANCE = 10n ** 14n; // 0.0001 PROS, enough for a few submissions
+export const OPEN_GAS = 250_000n; // the largest load on record used 193,577
+export const MIN_HELPER_BALANCE = 6n * 10n ** 14n; // 0.0006 PROS. The chain wants OPEN_GAS at 2 gwei up front, which is 0.0005
 
 const UINT = /^\d{1,30}$/;
 const B32 = /^0x[0-9a-fA-F]{64}$/;
@@ -79,7 +80,8 @@ export async function handleOpen({ method, body } = {}, deps = defaultDeps()) {
   if (!v.ok) return { status: v.status, body: { ok: false, code: v.code, message: v.message } };
   const o = v.open;
   const data = fleetIface.encodeFunctionData('open', [o.user, o.amount, o.helperFee, o.validAfter, o.validBefore, o.salt, o.v, o.r, o.s]);
-  const tx = { to: ATLANTIC.fleet, data, value: 1n }; // exactly 1 wei: it activates a new address
+  // Exactly 1 wei: it activates a new address. The gas limit stops an account with its own code from running up our bill.
+  const tx = { to: ATLANTIC.fleet, data, value: 1n, gasLimit: OPEN_GAS };
   try {
     await deps.wallet.provider.call({ ...tx, from: deps.wallet.address });
   } catch {

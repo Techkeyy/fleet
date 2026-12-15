@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ethers } from 'ethers';
 import { signOpen, ATLANTIC } from '../../client/src/fleet.js';
-import { handleOpen, validateOpenBody, HELPER_FEE } from '../api/open.js';
+import { handleOpen, validateOpenBody, HELPER_FEE, OPEN_GAS, MIN_HELPER_BALANCE } from '../api/open.js';
 
 const NOW = 1_800_000_000;
 const user = ethers.Wallet.createRandom();
@@ -33,6 +33,14 @@ test('a valid signed open is simulated first, then submitted with exactly 1 wei'
   assert.equal(log.sends[0].value, 1n);
   assert.equal(log.sends[0].to, ATLANTIC.fleet);
   assert.equal(log.calls[0].data, log.sends[0].data);
+  assert.equal(log.sends[0].gasLimit, OPEN_GAS);
+});
+
+test('the helper is only online when it can afford to submit a load', async () => {
+  assert.ok(MIN_HELPER_BALANCE >= OPEN_GAS * 2_000_000_000n);
+  for (const [balance, online] of [[MIN_HELPER_BALANCE - 1n, false], [MIN_HELPER_BALANCE, true]]) {
+    assert.equal((await handleOpen({ method: 'GET' }, deps({ balance }).d)).body.online, online);
+  }
 });
 
 test('wrong fee, out-of-range amount, bad shape and bad timing are refused before any chain call', async () => {

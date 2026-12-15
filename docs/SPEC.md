@@ -39,8 +39,8 @@ One contract, `src/Fleet.sol`, Solidity 0.8.24, evm `paris`, optimizer 200. No d
 | Price rises between charge and refill | protected by signed max | can lose; disclosed limit |
 
 ## What the owner can and cannot do
-Can: move the price up to 20% once a day; set the gas price cap, which can stop sponsorship; take the whole PROS vault out through `exitVault` and `claimVault`; refill like anyone else.
-Cannot: touch a user's credit, pause withdrawals, or charge above the maximum a user signed. The owner address is fixed at deployment.
+Can: move the price up to 20% once a day; set the gas price cap, which can stop sponsorship; take the whole PROS vault out through `exitVault` and `claimVault`; refill like anyone else, and so take the collected USDC.
+Cannot: touch a user's credit, block withdrawals in the contract, or charge above the maximum a user signed. The owner address is fixed at deployment.
 
 ## Known limits
 - Users pay for the gas they reserve, not the gas they use. Size the gas limit tightly.
@@ -49,5 +49,6 @@ Cannot: touch a user's credit, pause withdrawals, or charge above the maximum a 
 - `open` can be copied by another helper, who then earns the helper fee. The user's credit and activation are the same either way.
 - `collect` writes the charged user's slot, so calling it can serialise that user's own transactions. It does not affect other users.
 - `Charged` can be emitted by calling `willPay` directly. It is proof of a USDC charge, not of a sponsored transaction. Check the receipt too.
-- Withdrawing needs gas. If the vault is down, the user needs a little PROS.
+- Withdrawing needs gas. If the vault is down, or the owner has taken it out, the user needs a little PROS.
+- `open`, `withdraw`, `refill` and `claimVault` share one lock slot, so Pharos may not run them in parallel with each other. Other sponsored calls never touch it.
 - If Circle pauses USDC or blocks Fleet's address, balances are stuck until that is lifted.

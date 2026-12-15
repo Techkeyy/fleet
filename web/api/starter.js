@@ -27,7 +27,7 @@ export async function handleStarter({ method, body } = {}, deps = defaultDeps())
     return { status: 200, body: { available: left > 0n, left: Number(left), amount: GRANT.toString(), helper: wallet?.address ?? null } };
   }
   if (method !== 'POST') return reply(405, 'bad_method', 'Use GET or POST.');
-  if (!wallet) return reply(503, 'helper_offline', 'The helper is offline right now.');
+  if (!wallet) return reply(503, 'helper_offline', 'Starter USDC is offline right now.');
   if (typeof body?.user !== 'string' || !ethers.isAddress(body.user)) return reply(400, 'bad_request', 'user must be an address.');
   const user = ethers.getAddress(body.user);
   if (inFlight.has(user)) return reply(409, 'in_progress', 'Starter USDC for this account is already on its way.');
@@ -44,11 +44,11 @@ export async function handleStarter({ method, body } = {}, deps = defaultDeps())
       if (has !== 0n || nonce !== 0 || pros !== 0n || credit !== 0n || spent !== 0n) return reply(409, 'not_new', 'Starter USDC is only for new accounts that have not been used.');
       if (left === 0n) return reply(503, 'empty', 'The starter USDC has run out. Use Circle\'s faucet instead.');
       await p.call({ from: wallet.address, to: ATLANTIC.usdc, data });
-    } catch { return reply(502, 'check_failed', 'The helper could not check this account. Nothing was sent. Try again in a moment.'); }
+    } catch { return reply(502, 'check_failed', 'We could not check this account. Nothing was sent. Try again in a moment.'); }
     try {
       const sent = await wallet.sendTransaction({ to: ATLANTIC.usdc, data });
       return { status: 200, body: { ok: true, hash: sent.hash, amount: GRANT.toString() } };
-    } catch { return reply(502, 'submit_unknown', 'The helper could not confirm whether this was sent. Check your balance before trying again.'); }
+    } catch { return reply(502, 'submit_unknown', 'We could not confirm whether this was sent. Check your balance before trying again.'); }
   } finally { inFlight.delete(user); }
 }
 

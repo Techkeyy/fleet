@@ -18,7 +18,11 @@ Commands:
 Common: --rpc URL --fleet ADDR (defaults: Pharos Atlantic). Keys: pass the NAME of an env var, never the key.
 Anything that sends a transaction needs --yes; without it the command only shows what would happen.`;
 
-const { values: v, positionals } = parseArgs({
+function die(msg) { console.error(msg); process.exit(1); }
+for (const k of ['key', 'private-key', 'pk']) if (process.argv.some((a) => a === `--${k}` || a.startsWith(`--${k}=`))) die('Keys are never accepted as arguments. Use --key-env NAME.');
+
+let parsed;
+try { parsed = parseArgs({
   allowPositionals: true,
   options: {
     'key-env': { type: 'string' }, 'submit-key-env': { type: 'string' },
@@ -29,12 +33,10 @@ const { values: v, positionals } = parseArgs({
     yes: { type: 'boolean' }, 'no-sponsor': { type: 'boolean' }, 'print-only': { type: 'boolean' }, json: { type: 'boolean' },
     help: { type: 'boolean' },
   },
-});
-for (const k of ['key', 'private-key', 'pk']) if (process.argv.some((a) => a === `--${k}` || a.startsWith(`--${k}=`))) die('Keys are never accepted as arguments. Use --key-env NAME.');
-
-function die(msg) { console.error(msg); process.exit(1); }
+}); } catch (e) { die(`Error: ${e.message.split('\n')[0]}\nRun fleet --help to see the options.`); }
+const { values: v, positionals } = parsed;
 const cmd = positionals[0];
-if (!cmd || v.help) { console.log(USAGE); process.exit(cmd ? 0 : 1); }
+if (!cmd || v.help) { console.log(USAGE); process.exit(v.help ? 0 : 1); }
 
 const cfg = { ...F.ATLANTIC, ...(v.fleet ? { fleet: ethers.getAddress(v.fleet) } : {}) };
 const rpc = v.rpc ?? F.ATLANTIC.rpc;
@@ -46,6 +48,8 @@ function wallet(envName) {
   if (!raw) die(`Environment variable ${envName} is not set.`);
   try { return new ethers.Wallet(raw.startsWith('0x') ? raw : `0x${raw}`, provider); } catch { die(`Environment variable ${envName} does not hold a valid private key.`); }
 }
+const usdc = (name, s) => { if (!/^\d+(\.\d{1,6})?$/.test(s)) die(`--${name} must be a USDC amount such as 0.25, with at most 6 decimals.`); return F.parseUsdc(s); };
+const whole = (name, s) => { if (!/^[1-9]\d*$/.test(s)) die(`--${name} must be a whole number above 0.`); return BigInt(s); };
 const gwei = (s) => ethers.parseUnits(s ?? '1', 'gwei');
 const J = (o) => JSON.stringify(o, (_, x) => (typeof x === 'bigint' ? x.toString() : x), 2);
 const needYes = (what) => { if (!v.yes) { console.log(`\nDry run. ${what}\nAdd --yes to do it.`); process.exit(0); } };
@@ -64,7 +68,7 @@ async function main() {
     }
     case 'quote': {
       if (!v.gas) die('--gas N required');
-      const q = await F.quote(provider, BigInt(v.gas), gwei(v['max-fee-gwei']), cfg);
+      const q = await F.quote(provider, whole('gas', v.gas), gwei(v['max-fee-gwei']), cfg);
       console.log(`${F.formatUsdc(q)} USDC for gasLimit ${v.gas} at ${v['max-fee-gwei'] ?? '1'} gwei`);
       return;
     }
@@ -77,7 +81,8 @@ async function main() {
     case 'open': {
       const user = wallet(v['key-env']);
       if (!v.amount) die('--amount USDC required');
-      const amount = F.parseUsdc(v.amount), helperFee = F.parseUsdc(v['helper-fee'] ?? '0');
+      const amount = usdc('amount', v.amount), helperFee = usdc('helper-fee', v['helper-fee'] ?? '0');
+      if (helperFee > amount) die('--helper-fee cannot be more than --amount.');
       const helper = v['print-only'] ? null : wallet(v['submit-key-env'] ?? v['key-env']);
       console.log(`Open: ${user.address} deposits ${F.formatUsdc(amount)} USDC (helper fee ${F.formatUsdc(helperFee)}, credited ${F.formatUsdc(amount - helperFee)}), valid 1 hour.`);
       if (helper) console.log(`Submitted by ${helper.address}, which pays gas in PROS${helperFee > 0n ? ' and receives the fee' : ''}.`);
@@ -94,7 +99,7 @@ async function main() {
       const w = wallet(v['key-env']);
       if (!v.to) die('--to required');
       const prep = await F.prepare(provider, cfg, { from: w.address, to: ethers.getAddress(v.to), data: v.data ?? '0x', value: ethers.parseEther(v['value-pros'] ?? '0') },
-        { maxFeePerGas: gwei(v['max-fee-gwei']), ...(v['gas-limit'] ? { gasLimit: BigInt(v['gas-limit']) } : {}) });
+        { maxFeePerGas: gwei(v['max-fee-gwei']), ...(v['gas-limit'] ? { gasLimit: whole('gas-limit', v['gas-limit']) } : {}) });
       console.log(`gasLimit ${prep.gasLimit}, maxFeePerGas ${prep.maxFeePerGas} wei, charge ${F.formatUsdc(prep.charge)} USDC, signed maximum ${F.formatUsdc(prep.maxCharge)} USDC`);
       showPreview(await F.preview(provider, prep));
       needYes('Nothing signed or sent.');
@@ -103,7 +108,7 @@ async function main() {
     }
     case 'withdraw': {
       const w = wallet(v['key-env']);
-      const amount = !v.amount || v.amount === 'all' ? F.MAX_UINT256 : F.parseUsdc(v.amount);
+      const amount = !v.amount || v.amount === 'all' ? F.MAX_UINT256 : usdc('amount', v.amount);
       const sponsored = !v['no-sponsor'];
       console.log(`Withdraw ${amount === F.MAX_UINT256 ? 'all credit' : F.formatUsdc(amount) + ' USDC'} for ${w.address}, ${sponsored ? 'sponsored by Fleet (needs a funded vault)' : 'as a normal transaction paid in PROS'}.`);
       if (sponsored) {
@@ -122,7 +127,7 @@ async function main() {
       if (!v['value-pros']) die('--value-pros N required');
       const valueWei = ethers.parseEther(v['value-pros']);
       const users = v.users ? v.users.split(',').map((a) => ethers.getAddress(a.trim())) : [];
-      const minUsdcOut = F.parseUsdc(v['min-out'] ?? '0');
+      const minUsdcOut = usdc('min-out', v['min-out'] ?? '0');
       console.log(`Refill: ${w.address} sends ${v['value-pros']} PROS into Fleet's vault, collects from ${users.length} users, receives USDC at the contract price + 5% (min ${F.formatUsdc(minUsdcOut)}).`);
       needYes('Nothing sent.');
       const r = await F.refill(w, { users, valueWei, minUsdcOut, cfg });
