@@ -2,7 +2,7 @@
 
 Track 1, custom sponsor policy, on Pharos Atlantic (chain ID `688689`).
 
-Fleet lets an account that holds USDC and no spendable PROS send any transaction. Its `willPay` charges the account's prepaid USDC before the call runs, and anyone can sell PROS to the vault for the USDC it collects.
+Fleet lets an account that holds USDC and no spendable PROS use Pharos. Its `willPay` charges the account's prepaid USDC before the call runs, and anyone can sell PROS to the vault for the USDC it collects.
 
 | Item | Value |
 |---|---|
@@ -22,7 +22,7 @@ npm ci
 node scripts/verify-evidence.mjs
 ```
 
-It sends nothing. It rechecks all 11 `0x53` transactions below against the chain, then asks the live contract six approve-or-decline questions at a fixed block. It exits with an error if any answer differs.
+It sends nothing. It rechecks all 11 `0x53` transactions below against the chain, then asks the live contract seven approve-or-decline questions at fixed blocks. It exits with an error if any answer differs.
 
 ## Boundary 1: no credit, no sponsorship (on-chain receipt)
 
@@ -34,7 +34,9 @@ Account A had no Fleet credit and sent a `0x53` transaction naming Fleet as paye
 | Fleet vault, PROS | 49.999898013774193548 | 49.999898013774193548 |
 | USDC charged to A, not yet collected | 0.000113 | 0.000113 |
 
-- **Decision:** `willPay` returned `false`. The client's preview gives the reason: `NOT_ENOUGH_CREDIT`, credit 0, needed 0.000069 USDC.
+- **Inputs:** `run(1)`, gas limit 100,000, max fee 1 gwei, signed maximum 73 units. The charge was 69 units, within that maximum.
+- **Decision:** `false`. Asked with the same inputs at block 34683281, `willPay` returns `false`, and the checker repeats this.
+- **Reason:** A's credit was 0 and 0.000069 USDC was needed. The client's preview calls this `NOT_ENOUGH_CREDIT`.
 - **Who paid:** A, 0.000027995 PROS, which is `gasUsed x effectiveGasPrice`. The vault paid nothing, and Fleet charged nothing.
 - The receipt has status 0 and no Fleet `Charged` log. The call was `run(1)`, which cannot fail by itself, so the failure is Fleet's decline and not an app revert.
 
@@ -87,8 +89,8 @@ The rows starting "Site" were made by clicking through the live app in a browser
 
 - Every wallet here belongs to the team, including the one that refilled the vault. No outside user or PROS seller has taken part yet.
 - The PROS price is set by the owner, not an oracle. A fast price rise can cost the vault.
-- The contract has had an AI review and no human audit.
-- The owner can withdraw the vault's PROS. The owner cannot move users' USDC or pause withdrawals.
+- The contract has had two AI reviews ([`docs/REVIEW.md`](docs/REVIEW.md)) and no human audit.
+- The owner can withdraw the vault's PROS. The owner cannot take users' credit, but once the vault is withdrawn a user needs a little PROS to withdraw.
 
 ## Files
 

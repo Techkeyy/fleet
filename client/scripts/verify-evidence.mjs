@@ -39,9 +39,9 @@ const B = '0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f'; const C = '0x80e84e40133
 const APP = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983'; const GAS = 64_827n; const PRICE = 10n ** 9n;
 const data = new ethers.Interface(['function run(uint256)']).encodeFunctionData('run', [1n]);
 const quote = async (gas) => F.fleetIface.decodeFunctionResult('quote', await provider.call({ to: cfg.fleet, data: F.fleetIface.encodeFunctionData('quote', [gas, PRICE]), blockTag: BLOCK }))[0];
-const ask = async ({ from, sender = from, gas = GAS, max }) => {
+const ask = async ({ from, sender = from, gas = GAS, max, block = BLOCK }) => {
   const ctx = [cfg.chainId, sender, 0n, gas, PRICE, 0n, [[APP, 0n, data]], ethers.AbiCoder.defaultAbiCoder().encode(['uint256'], [max])];
-  return F.fleetIface.decodeFunctionResult('willPay', await provider.call({ from, to: cfg.fleet, data: F.fleetIface.encodeFunctionData('willPay', [ctx]), blockTag: BLOCK }))[0];
+  return F.fleetIface.decodeFunctionResult('willPay', await provider.call({ from, to: cfg.fleet, data: F.fleetIface.encodeFunctionData('willPay', [ctx]), blockTag: block }))[0];
 };
 const q = await quote(GAS); const [credit] = await acct(B, BLOCK);
 let lo = 0n; let hi = 2n ** 40n; // largest gas limit B's credit covers
@@ -53,8 +53,10 @@ for (const [name, input, want] of [
   [`1 more gas, so the charge is above B's credit`, { from: B, gas: lo + 1n, max: ethers.MaxUint256 }, false],
   ['same call from C, which has no credit', { from: C, max: q }, false],
   ['C asks, claiming to be B', { from: C, sender: B, max: q }, false],
-]) { const got = await ask(input); check(got === want, `willPay at block ${BLOCK}: ${name} -> ${got}`); }
+  // The declined transaction itself, with its own inputs, on the state it ran on.
+  [`Boundary 1: A's declined transaction, signed maximum 73 units, no credit`, { from: '0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D', gas: 100_000n, max: 73n, block: 34683281 }, false],
+]) { const got = await ask(input); check(got === want, `willPay at block ${input.block ?? BLOCK}: ${name} -> ${got}`); }
 
 if (md) console.log(`\n${rows.join('\n')}`);
-console.log(bad ? `\n${bad} check(s) FAILED` : `\nAll checks passed: ${rows.length} transactions and 6 limits.`);
+console.log(bad ? `\n${bad} check(s) FAILED` : `\nAll checks passed: ${rows.length} transactions and 7 limits.`);
 process.exit(bad ? 1 : 0);
