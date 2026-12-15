@@ -1,0 +1,10 @@
+{
+  "about": "Transactions made by clicking through https://fleet-pharos.vercel.app in a browser on 2026-12-15, with a new account the page created",
+  "account": "0xfa2c265d8115dfbf21A81e9A786670C3082398fB",
+  "steps": [
+    { "name": "Site: load 1.5 USDC through the helper", "hash": "0xdcaef122a7e8cbb8ceb64e7149ed1f9c3fe51fd8d7e2851ad3335430614d7a2f" },
+    { "name": "Site: send 0.25 USDC without PROS", "hash": "0x45bccd8e28da92a12156db9069b048d33f4df319d922eed13a63142337f98c30" },
+    { "name": "Site: call an app that fails", "hash": "0x9008ace8ec5c6fc43b2321a7300261bcfde04bb6bb81b57b427609f84b77b901" },
+    { "name": "Site: withdraw all credit", "hash": "0x082eb737e7c5a893dc21601ed9bbd0c160ee4e4350e7658ded5027756d4d4083" }
+  ]
+}

@@ -3,10 +3,11 @@
 //   user   a fresh wallet (TEST_USER_PRIVATE_KEY) that holds USDC and only the 1 wei that activates it
 //   B      the challenge's control wallet (PRIVATE_KEY_B): one control transaction
 //   A      the team's experiment wallet (PRIVATE_KEY_A), which also acts as the refiller
-// usage: node --env-file=../.env scripts/live-fleet.mjs user|a|close|b --yes
+// usage: node --env-file=../.env scripts/live-fleet.mjs user|a|close|b|decline --yes
 import { ethers } from 'ethers';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import * as F from '../src/fleet.js';
+import { signSponsoredTransaction } from '../src/sponsored_tx.js';
 
 const APP = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983';
 const HELPER_URL = 'https://fleet-pharos.vercel.app/api/open';
@@ -60,7 +61,7 @@ const checkPaidByFleet = ({ r, prep }, want) => {
 };
 
 const phase = process.argv[2];
-must(process.argv.includes('--yes') && ['user', 'a', 'close', 'b'].includes(phase), 'usage: live-fleet.mjs user|a|close|b --yes');
+must(process.argv.includes('--yes') && ['user', 'a', 'close', 'b', 'decline'].includes(phase), 'usage: live-fleet.mjs user|a|close|b|decline --yes');
 
 if (phase === 'user') {
   const s = await state(U.address);
@@ -107,5 +108,19 @@ if (phase === 'b') {
   }
   checkPaidByFleet(await sponsored('Control: B calls an app, fee paid by Fleet', B, run(1n)), 'SUCCESS');
   must(await provider.getTransactionCount(B.address) === 2, 'B should have sent exactly one control transaction');
+}
+if (phase === 'decline') {
+  // A has no credit. The client would refuse to send this, so the envelope is signed directly.
+  const call = run(1n);
+  const prep = await F.prepare(provider, cfg, { from: A.address, ...call }, { gasLimit: 100_000n });
+  const pv = await F.preview(provider, prep);
+  must(pv.reasons.map((r) => r.code).join() === 'NOT_ENOUGH_CREDIT' && pv.facts.willPay === false, 'the preview should say only NOT_ENOUGH_CREDIT');
+  const signed = signSponsoredTransaction(new ethers.Wallet(process.env.PRIVATE_KEY_A), {
+    chainId: cfg.chainId, nonce: await provider.getTransactionCount(A.address, 'pending'), maxPriorityFeePerGas: 0n, maxFeePerGas: prep.maxFeePerGas,
+    gasLimit: prep.gasLimit, to: call.to, value: 0n, data: call.data, payer: cfg.fleet, payerData: prep.payerData,
+  });
+  const hash = await provider.send('eth_sendRawTransaction', [signed.raw]);
+  const d = await record('Boundary: A has no credit, Fleet declines', A.address, hash, { previewReason: pv.reasons[0].message, quoted: prep.charge, signedMax: prep.maxCharge, gasLimit: prep.gasLimit });
+  must(d.before.vault === d.after.vault && d.after.spent === d.before.spent, 'Fleet paid or charged for a declined transaction');
 }
 console.log('phase done:', phase);

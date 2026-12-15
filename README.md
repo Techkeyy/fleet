@@ -36,6 +36,8 @@ flowchart LR
 
 ## Live run on Pharos Atlantic
 
+The challenge proof is in [`SUBMISSION_PROOF.md`](SUBMISSION_PROOF.md). To recheck all of it against the chain without a key, run `node scripts/verify-evidence.mjs` in `client/`.
+
 On 2026-12-15 Fleet ran end to end with a funded vault. The test user was a new wallet holding USDC and 1 wei of PROS, the amount that activates an address. In all six sponsored (`0x53`) transactions, the sender's PROS balance did not change and Fleet charged exactly the quoted USDC.
 
 | Step | Transaction | Block | Result | Paid by Fleet | USDC charged |
@@ -52,6 +54,8 @@ On 2026-12-15 Fleet ran end to end with a funded vault. The test user was a new 
 | A withdraws all credit, fee paid by Fleet | [`0xdd0e52ca`](https://atlantic.pharosscan.xyz/tx/0xdd0e52ca51197d7ac5313d07a565d8587904f1d1a7b5a163fbb04d625b220ecf) | 34681990 | success | yes | 0.000113 |
 
 The vault held 50.000000000 PROS before the run and 50.000091473 after it. One refill from the collected USDC covered the cost of all six transactions. The refiller was the team's own wallet, so this shows the mechanism works, not that outside sellers will show up. Balances before and after each step, with block heights, are in [`evidence/live-fleet.json`](evidence/live-fleet.json), written by `client/scripts/live-fleet.mjs`.
+
+The same journey was then clicked through in a browser on the live app with a new account: load, send, a failing call, withdraw. Hashes are in [`evidence/live-site.json`](evidence/live-site.json).
 
 ### Account B control
 
@@ -73,6 +77,7 @@ Account B (`0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f`) sent one control transa
 | `willPay` writes the sender's storage slot and no other | Tested locally | `test_I4_willPayWritesExactlyOneSlot_theSenders` |
 | A user with USDC and no spendable PROS can send a transaction paid by Fleet | Confirmed live | [`0xefa9ff49`](https://atlantic.pharosscan.xyz/tx/0xefa9ff49c158757a1f66f4e923ed8b0d1e463de5d263b511e2a8c3f4bc7d7eda) |
 | Fleet keeps its USDC charge when the app call reverts | Confirmed live, twice | [`0xd7e8af43`](https://atlantic.pharosscan.xyz/tx/0xd7e8af43c078a3daf91b8a3b910313e35069049108ddda35417bc0cf8465a304), [`0x29858355`](https://atlantic.pharosscan.xyz/tx/0x298583552f45d237bdb44cfa501859490c721109d66768adafc7e02e57359f03) |
+| An account without credit is declined: the vault pays nothing and no USDC is charged | Confirmed live | [`0x87a5791a`](https://atlantic.pharosscan.xyz/tx/0x87a5791ada6127367c1eeadbc529347eac4a6e1d259b5b3e4f959d953ea92081) |
 | Collected USDC refills the vault | Confirmed live, with the team as refiller | [`0xc5867539`](https://atlantic.pharosscan.xyz/tx/0xc5867539211051293ca0d4639f63a90db3d70d02aa51a3c9b9addb43a8f3dd35) |
 | The client's `0x53` transactions are accepted by the network | Confirmed live, one succeeding call and one reverting call | [`0x0d76f3ff`](https://atlantic.pharosscan.xyz/tx/0x0d76f3ff7f9a9e10a779e396c7212c63448590b9aa648edc78fd4c74de26419c), [`0x22acb898`](https://atlantic.pharosscan.xyz/tx/0x22acb898cb59899f6078b56925493e8d7c3436552fa7e8f223ad2feedfd10b38) |
 | `open` works with a real USDC authorization | Fork test, live Atlantic with Circle test USDC | `test_fork_open_realUSDC_thenWithdraw` |
@@ -190,7 +195,7 @@ The owner address is fixed at deployment.
 - 5 fork tests pass against the live Atlantic registry and Circle's test USDC.
 - An independent review by an AI agent found no critical issues, and its fixes are in.
 - Deployed on Atlantic with a 2 gwei gas price cap. Details are in [`deployments/688689.json`](deployments/688689.json).
-- The vault is funded with 50 PROS from the challenge's Event Treasury, and seven `0x53` transactions have been paid by Fleet: six in the run above and Account B's control.
+- The vault is funded with 50 PROS from the challenge's Event Treasury, and ten `0x53` transactions have been paid by Fleet: six in the run above, Account B's control and three from the live app.
 
 ## Specification
 

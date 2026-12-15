@@ -1,0 +1,97 @@
+# Fleet: submission proof
+
+Track 1, custom sponsor policy, on Pharos Atlantic (chain ID `688689`).
+
+Fleet lets an account that holds USDC and no spendable PROS send any transaction. Its `willPay` charges the account's prepaid USDC before the call runs, and anyone can sell PROS to the vault for the USDC it collects.
+
+| Item | Value |
+|---|---|
+| Fleet (sponsor) | [`0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B`](https://atlantic.pharosscan.xyz/address/0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B) |
+| Live app | https://fleet-pharos.vercel.app |
+| Account A | `0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D` |
+| Account B | `0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f` |
+| Account C | `0x80e84e4013318Cf9150fe29354532E52563a558F` |
+| Vault funding | 50 PROS from the Event Treasury, [`0xcb0f86a4`](https://atlantic.pharosscan.xyz/tx/0xcb0f86a4d56cd5bc746474e9d4cc310ab4d3205264f3e9035c7b1c3c8c1d5d1d) |
+
+## Check it yourself, without a key
+
+```bash
+git clone --recurse-submodules https://github.com/Techkeyy/fleet.git
+cd fleet/client
+npm ci
+node scripts/verify-evidence.mjs
+```
+
+It sends nothing. It rechecks all 11 `0x53` transactions below against the chain, then asks the live contract six approve-or-decline questions at a fixed block. It exits with an error if any answer differs.
+
+## Boundary 1: no credit, no sponsorship (on-chain receipt)
+
+Account A had no Fleet credit and sent a `0x53` transaction naming Fleet as payer: [`0x87a5791a`](https://atlantic.pharosscan.xyz/tx/0x87a5791ada6127367c1eeadbc529347eac4a6e1d259b5b3e4f959d953ea92081), block 34683282.
+
+| | Block 34683281 | Block 34683282 |
+|---|---|---|
+| Account A, PROS | 0.012120973225806452 | 0.012092978225806452 |
+| Fleet vault, PROS | 49.999898013774193548 | 49.999898013774193548 |
+| USDC charged to A, not yet collected | 0.000113 | 0.000113 |
+
+- **Decision:** `willPay` returned `false`. The client's preview gives the reason: `NOT_ENOUGH_CREDIT`, credit 0, needed 0.000069 USDC.
+- **Who paid:** A, 0.000027995 PROS, which is `gasUsed x effectiveGasPrice`. The vault paid nothing, and Fleet charged nothing.
+- The receipt has status 0 and no Fleet `Charged` log. The call was `run(1)`, which cannot fail by itself, so the failure is Fleet's decline and not an app revert.
+
+The client refuses to send a transaction like this. The script signed it directly to get the receipt.
+
+## Boundary 2: the signed maximum and the credit limit, to the last unit (reproducible decision)
+
+These are `willPay` calls to the live contract at block 34682719, with Account B's credit at 0.989955 USDC. One unit is 0.000001 USDC.
+
+| Input | Decision | Reason |
+|---|---|---|
+| Signed maximum 45 units, charge 45 | `true` | Within the maximum and the credit |
+| Signed maximum 44 units, charge 45 | `false` | Above what the user signed |
+| Gas limit 1,451,546,920, charge 989,955 units | `true` | Exactly all of B's credit |
+| Gas limit 1,451,546,921, one more gas | `false` | One unit above B's credit |
+| The same call from Account C | `false` | C has no credit |
+| C asks, with B as `ctx.sender` | `false` | The caller is not the named sender |
+
+## Also shown: a failing call cannot drain the vault for free (on-chain receipts)
+
+A sponsor that charges nothing when the target reverts can be drained with failing calls. Fleet charges first, so the charge stands. Three calls that failed on purpose each paid Fleet in USDC, for example [`0xd7e8af43`](https://atlantic.pharosscan.xyz/tx/0xd7e8af43c078a3daf91b8a3b910313e35069049108ddda35417bc0cf8465a304): status 0, sender paid 0 PROS, charged 0.000069 USDC, network fee 0.000033841 PROS.
+
+## Account B control
+
+[`0x8b06af1e`](https://atlantic.pharosscan.xyz/tx/0x8b06af1ee027ba6eb415f4668781bd33952b667a27eece1e28c47ba9326af2a1), block 34682719, status 1. B called `ReferenceApp.run(1)` with Fleet as payer. B paid 0 PROS and was charged 0.000045 USDC, the quoted amount. The vault paid 0.000033874 PROS.
+
+B's account also shows one earlier zero-value transfer to itself from 2026-12-13, [`0xf38038ee`](https://atlantic.pharosscan.xyz/tx/0xf38038ee6f2348d1cf6c63700b6989df67120277864e438517c4769f818475f9). Account C made the same transfer in the same block. Neither involves Fleet.
+
+## All sponsored transactions
+
+"Sender" in the fee column means Fleet declined. Who paid is worked out from each sender's own balance in the block before and the block itself, the receipt, and Fleet's `Charged` event, not from the vault balance.
+
+| Step | Type | Block | Status | Sender | Network fee | Paid by | USDC charged | Transaction |
+|---|---|---|---|---|---|---|---|---|
+| User sends 0.5 USDC, fee paid by Fleet | `0x53` | 34681866 | 1 | `0xd490b347...` | 0.00005742 PROS | Fleet vault | 0.000069 | [`0xefa9ff49c1...`](https://atlantic.pharosscan.xyz/tx/0xefa9ff49c158757a1f66f4e923ed8b0d1e463de5d263b511e2a8c3f4bc7d7eda) |
+| User calls an app that fails, fee paid by Fleet | `0x53` | 34681882 | 0 | `0xd490b347...` | 0.000033841 PROS | Fleet vault | 0.000069 | [`0xd7e8af43c0...`](https://atlantic.pharosscan.xyz/tx/0xd7e8af43c078a3daf91b8a3b910313e35069049108ddda35417bc0cf8465a304) |
+| A calls an app, fee paid by Fleet | `0x53` | 34681928 | 1 | `0xbc1f72c7...` | 0.000033874 PROS | Fleet vault | 0.000045 | [`0x2eec00a8cb...`](https://atlantic.pharosscan.xyz/tx/0x2eec00a8cbad3815d875f372a6f14ce3d25ceda3b63771c89e136cc9039f79a4) |
+| A calls an app that fails, fee paid by Fleet | `0x53` | 34681947 | 0 | `0xbc1f72c7...` | 0.000033841 PROS | Fleet vault | 0.000069 | [`0x298583552f...`](https://atlantic.pharosscan.xyz/tx/0x298583552f45d237bdb44cfa501859490c721109d66768adafc7e02e57359f03) |
+| User withdraws all credit, fee paid by Fleet | `0x53` | 34681975 | 1 | `0xd490b347...` | 0.000068324 PROS | Fleet vault | 0.000113 | [`0x57fb2f87a6...`](https://atlantic.pharosscan.xyz/tx/0x57fb2f87a6741addbfc1822743212060989bb2d55b33a1659bfbd417690651b8) |
+| A withdraws all credit, fee paid by Fleet | `0x53` | 34681990 | 1 | `0xbc1f72c7...` | 0.000068324 PROS | Fleet vault | 0.000113 | [`0xdd0e52ca51...`](https://atlantic.pharosscan.xyz/tx/0xdd0e52ca51197d7ac5313d07a565d8587904f1d1a7b5a163fbb04d625b220ecf) |
+| Control: B calls an app, fee paid by Fleet | `0x53` | 34682719 | 1 | `0xcbef43f0...` | 0.000033874 PROS | Fleet vault | 0.000045 | [`0x8b06af1ee0...`](https://atlantic.pharosscan.xyz/tx/0x8b06af1ee027ba6eb415f4668781bd33952b667a27eece1e28c47ba9326af2a1) |
+| Boundary: A has no credit, Fleet declines | `0x53` | 34683282 | 0 | `0xbc1f72c7...` | 0.000027995 PROS | Sender | 0.0 | [`0x87a5791ada...`](https://atlantic.pharosscan.xyz/tx/0x87a5791ada6127367c1eeadbc529347eac4a6e1d259b5b3e4f959d953ea92081) |
+| Site: send 0.25 USDC without PROS | `0x53` | 34683086 | 1 | `0xfa2c265d...` | 0.00005742 PROS | Fleet vault | 0.000069 | [`0x45bccd8e28...`](https://atlantic.pharosscan.xyz/tx/0x45bccd8e28da92a12156db9069b048d33f4df319d922eed13a63142337f98c30) |
+| Site: call an app that fails | `0x53` | 34683103 | 0 | `0xfa2c265d...` | 0.000033841 PROS | Fleet vault | 0.000041 | [`0x9008ace8ec...`](https://atlantic.pharosscan.xyz/tx/0x9008ace8ec5c6fc43b2321a7300261bcfde04bb6bb81b57b427609f84b77b901) |
+| Site: withdraw all credit | `0x53` | 34683194 | 1 | `0xfa2c265d...` | 0.000068324 PROS | Fleet vault | 0.000108 | [`0x082eb737e7...`](https://atlantic.pharosscan.xyz/tx/0x082eb737e7c5a893dc21601ed9bbd0c160ee4e4350e7658ded5027756d4d4083) |
+
+The rows starting "Site" were made by clicking through the live app in a browser with a new account.
+
+## What this does not show
+
+- Every wallet here belongs to the team, including the one that refilled the vault. No outside user or PROS seller has taken part yet.
+- The PROS price is set by the owner, not an oracle. A fast price rise can cost the vault.
+- The contract has had an AI review and no human audit.
+- The owner can withdraw the vault's PROS. The owner cannot move users' USDC or pause withdrawals.
+
+## Files
+
+- Contract: [`src/Fleet.sol`](src/Fleet.sol), spec: [`docs/SPEC.md`](docs/SPEC.md)
+- Evidence: [`evidence/live-fleet.json`](evidence/live-fleet.json), [`evidence/live-site.json`](evidence/live-site.json), [`evidence/live-envelope.json`](evidence/live-envelope.json)
+- Scripts: [`client/scripts/verify-evidence.mjs`](client/scripts/verify-evidence.mjs) (no key), [`client/scripts/live-fleet.mjs`](client/scripts/live-fleet.mjs) (sends transactions, needs keys)

@@ -174,6 +174,8 @@ function renderSteps() {
   ].flat());
 
   // Step 3
+  // Until the visitor picks an amount, never suggest more than the account holds.
+  if (!app.amountTouched && v.usdc >= S.MIN_LOAD && v.usdc < 5_000_000n) $('load-amount').value = ethers.formatUnits(v.usdc, 6).replace(/\.0$/, '');
   const amt = S.parseAmount($('load-amount').value, { min: S.MIN_LOAD, max: S.MAX_LOAD });
   const helperTxt = { online: 'The helper is online.', offline: 'The helper is offline, so loading is paused. It switches on by itself when the helper is back.', unreachable: 'Could not reach the helper. It will be tried again.', checking: 'Checking the helper.' }[app.helper];
   $('load-hint').textContent = amt.ok ? `Between 0.10 and 20 USDC. ${helperTxt}` : amt.error;
@@ -422,8 +424,8 @@ $('del-confirm').addEventListener('click', () => {
   live('Account deleted. A new one was created.');
   render(); tick(true);
 });
-for (const b of document.querySelectorAll('.preset')) b.addEventListener('click', () => { $('load-amount').value = b.dataset.v; render(); });
-$('load-amount').addEventListener('input', render);
+for (const b of document.querySelectorAll('.preset')) b.addEventListener('click', () => { app.amountTouched = true; $('load-amount').value = b.dataset.v; render(); });
+$('load-amount').addEventListener('input', () => { app.amountTouched = true; render(); });
 $('load-btn').addEventListener('click', loadCredit);
 $('send-review').addEventListener('click', () => startReview('send'));
 $('fail-review').addEventListener('click', () => startReview('fail'));

@@ -352,6 +352,34 @@
       "signedMax": "48",
       "charged": "45",
       "gasLimit": "64827"
+    },
+    {
+      "name": "Boundary: A has no credit, Fleet declines",
+      "hash": "0x87a5791ada6127367c1eeadbc529347eac4a6e1d259b5b3e4f959d953ea92081",
+      "block": 34683282,
+      "type": "0x53",
+      "status": 0,
+      "gasUsed": "27995",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D",
+      "before": {
+        "pros": "12120973225806452",
+        "usdc": "7750024",
+        "credit": "0",
+        "spent": "113",
+        "vault": "49999898013774193548"
+      },
+      "after": {
+        "pros": "12092978225806452",
+        "usdc": "7750024",
+        "credit": "0",
+        "spent": "113",
+        "vault": "49999898013774193548"
+      },
+      "previewReason": "Credit is 0.0 USDC, this transaction needs 0.000069.",
+      "quoted": "69",
+      "signedMax": "73",
+      "gasLimit": "100000"
     }
   ],
   "walletB": "0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f"
