@@ -209,12 +209,17 @@
             <p>Copy your address, open Circle's test faucet, choose Pharos Testnet, and paste it there.</p>
             <div class="addrbox"><span class="mono" id="fund-addr"></span><button type="button" class="btn ghost sm" id="fund-copy">Copy address</button></div>
             <p class="actions"><a class="btn primary" href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer">Open Circle faucet</a></p>
+            <div id="starter" class="aside-action" hidden>
+              <p id="starter-text"></p>
+              <button type="button" class="btn primary" id="starter-btn">Get starter USDC</button>
+              <p class="why" id="starter-why" role="status"></p>
+            </div>
             <p id="fund-status" class="status"></p>
           </li>
 
           <li class="step" id="step-load" data-state="later">
             <h3>Load your card <span class="stag" id="tag-load">Locked</span></h3>
-            <p>Choose how much USDC to put on your card. You sign one USDC authorization, and a helper submits it for you.</p>
+            <p>Choose how much USDC to put on your card. Leave some in the account so you have USDC to send. You sign one USDC authorization, and a helper submits it for you.</p>
             <div class="field">
               <label for="load-amount">Amount (USDC)</label>
               <div class="row">
@@ -237,6 +242,7 @@
               <label for="send-to">Send to</label>
               <input id="send-to" class="mono" autocomplete="off" spellcheck="false" placeholder="0x...">
               <p class="hint err" id="send-to-err" role="alert"></p>
+              <p id="send-back" hidden>No address to hand? <button type="button" class="chip" id="send-back-btn">Send it back to the station</button></p>
             </div>
             <div class="field">
               <label for="send-amount">Amount (USDC)</label>

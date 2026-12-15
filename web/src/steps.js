@@ -92,6 +92,18 @@ export const MIN_OWN_PROS = 10n ** 15n;
 export const canWithdrawDirect = (s) => !!s.vault && s.vault.state !== 'unknown' && !s.vault.canSponsor
   && typeof s.credit === 'bigint' && s.credit > 0n && typeof s.pros === 'bigint' && s.pros >= MIN_OWN_PROS;
 
+const cents = (n) => n / 10_000n * 10_000n;
+/** A first load that leaves some USDC in the account, so there is something to send. */
+export function suggestLoad(usdc) {
+  const n = cents(usdc * 6n / 10n);
+  return n > 5_000_000n ? 5_000_000n : n < MIN_LOAD ? MIN_LOAD : n;
+}
+/** A first send the account can cover: 1 USDC, or about half of what it holds. */
+export function suggestSend(usdc) {
+  if (usdc >= 1_000_000n) return 1_000_000n;
+  return cents(usdc / 2n) || usdc;
+}
+
 /** Why an action is unavailable, or '' when it is allowed. One reason, the most useful one. */
 export function whyNot(action, s) {
   if (s.pendingKind) return 'Another action is in progress. Wait for it to finish.';

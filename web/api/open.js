@@ -105,10 +105,11 @@ async function readBody(req) {
   try { return JSON.parse(raw); } catch { return null; }
 }
 
-export default async function handler(req, res) {
+/** Wrap a { method, body } handler for Vercel. */
+export const serve = (handle) => async function handler(req, res) {
   let out;
   try {
-    out = await handleOpen({ method: req.method, body: req.method === 'POST' ? await readBody(req) : undefined });
+    out = await handle({ method: req.method, body: req.method === 'POST' ? await readBody(req) : undefined });
   } catch {
     out = { status: 500, body: { ok: false, code: 'internal', message: 'Something went wrong on the helper.' } };
   }
@@ -116,4 +117,6 @@ export default async function handler(req, res) {
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('cache-control', 'no-store');
   res.end(JSON.stringify(out.body));
-}
+};
+
+export default serve(handleOpen);

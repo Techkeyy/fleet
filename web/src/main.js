@@ -62,6 +62,7 @@ async function refreshHelper() {
     const j = await r.json();
     app.helper = j.online ? 'online' : 'offline';
   } catch { app.helper = 'unreachable'; }
+  try { app.starter = await (await fetch('/api/starter', { headers: { accept: 'application/json' } })).json(); } catch { app.starter = null; }
   render();
 }
 
@@ -74,7 +75,9 @@ async function checkPending() {
   if (!receipt) { render(); return; }
   const kind = p.kind;
   let entry;
-  if (kind === 'open') {
+  if (kind === 'starter') {
+    entry = { kind, hash: p.hash, at: Date.now(), amount: p.amount, status: BigInt(receipt.status) === 1n ? 'GIVEN' : 'GIVE_FAILED' };
+  } else if (kind === 'open') {
     entry = { kind, hash: p.hash, at: Date.now(), amount: p.amount, status: BigInt(receipt.status) === 1n ? 'OPENED' : 'OPEN_FAILED' };
   } else {
     let after = null;
@@ -111,6 +114,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) tick
 
 /* ---------- rendering ---------- */
 function describeEntry(e) {
+  if (e.kind === 'starter') {
+    return e.status === 'GIVEN'
+      ? { tone: 'confirmed', label: 'Confirmed', title: 'Starter USDC arrived', detail: `${S.fmtUsdc(e.amount)} test USDC is in your account. Load some onto your card next.` }
+      : { tone: 'failed', label: 'Failed', title: 'Starter USDC did not arrive', detail: 'The network rejected the transfer. Use the faucet instead.' };
+  }
   if (e.kind === 'open') {
     return e.status === 'OPENED'
       ? { tone: 'confirmed', label: 'Confirmed', title: 'Credit loaded', detail: `${S.fmtUsdc(e.amount - S.HELPER_FEE)} USDC was added to your card. The helper took its 0.01 USDC fee.` }
@@ -174,8 +182,14 @@ function renderSteps() {
   ].flat());
 
   // Step 3
-  // Until the visitor picks an amount, never suggest more than the account holds.
-  if (!app.amountTouched && v.usdc >= S.MIN_LOAD && v.usdc < 5_000_000n) $('load-amount').value = ethers.formatUnits(v.usdc, 6).replace(/\.0$/, '');
+  // Until the visitor types an amount, suggest one the account can cover.
+  if (!app.loadTouched && v.usdc > 0n && document.activeElement !== $('load-amount')) $('load-amount').value = F.formatUsdc(S.suggestLoad(v.usdc)).replace(/\.0$/, '');
+  if (!app.sendTouched && v.usdc > 0n && document.activeElement !== $('send-amount')) $('send-amount').value = F.formatUsdc(S.suggestSend(v.usdc)).replace(/\.0$/, '');
+  $('send-back').hidden = !app.starter?.helper;
+  const fresh = v.usdc === 0n && v.credit === 0n && v.pros === 0n && !st.receipts.length;
+  $('starter').hidden = !(fresh && app.starter?.available);
+  $('starter-btn').disabled = locked();
+  if (app.starter) $('starter-text').textContent = `Faucet down, or in a hurry? This new account can have ${S.fmtUsdc(BigInt(app.starter.amount))} test USDC from us.`;
   const amt = S.parseAmount($('load-amount').value, { min: S.MIN_LOAD, max: S.MAX_LOAD });
   const helperTxt = { online: 'The helper is online.', offline: 'The helper is offline, so loading is paused. It switches on by itself when the helper is back.', unreachable: 'Could not reach the helper. It will be tried again.', checking: 'Checking the helper.' }[app.helper];
   $('load-hint').textContent = amt.ok ? `Between 0.10 and 20 USDC. ${helperTxt}` : amt.error;
@@ -237,7 +251,9 @@ function renderReceipts() {
   ol.replaceChildren(...st.receipts.map((e, i) => {
     const d = describeEntry(e);
     const lines = [];
-    if (e.kind === 'open') {
+    if (e.kind === 'starter') {
+      lines.push(row('Received', `${S.fmtUsdc(e.amount)} USDC`));
+    } else if (e.kind === 'open') {
       lines.push(row('Loaded', `${S.fmtUsdc(e.amount)} USDC`), row('Helper fee', '0.01 USDC'));
     } else {
       lines.push(
@@ -248,7 +264,7 @@ function renderReceipts() {
       );
     }
     const body = el('div', { class: 'ebody' }, el('p', { class: 'edetail' }, d.detail), ...lines, el('p', { class: 'elink' }, el('span', { class: 'mono' }, S.shortAddr(e.hash)), ' ', txLink(e.hash)));
-    const title = e.kind === 'open' ? 'Load credit' : e.summary ?? 'Transaction';
+    const title = e.kind === 'open' ? 'Load credit' : e.kind === 'starter' ? 'Get starter USDC' : e.summary ?? 'Transaction';
     const li = el('li', { class: `entry tone-${d.tone}${e.hash === app.justPrinted ? ' printed' : ''}` },
       el('details', i === 0 ? { open: true } : {},
         el('summary', {}, el('span', { class: 'badge' }, d.label), ' ', el('span', { class: 'sum' }, title), ' ', el('time', {}, clock(e.at))),
@@ -328,6 +344,23 @@ async function loadCredit() {
   } catch {
     // The request may or may not have arrived. Leave the record without a hash: shown as unknown, never resent.
   }
+  app.busy = false; render(); tick(true);
+}
+
+async function getStarter() {
+  if (locked() || !app.starter?.available) return;
+  app.busy = true; $('starter-why').textContent = '';
+  st.pending = { kind: 'starter', stage: 'sending', hash: null, startedAt: Date.now(), amount: BigInt(app.starter.amount), from: wallet.address, summary: 'Get starter USDC' };
+  persist(); render();
+  try {
+    const res = await fetch('/api/starter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: wallet.address }) });
+    const j = await res.json().catch(() => null);
+    if (j?.ok && j.hash) { st.pending.hash = j.hash; st.pending.stage = 'pending'; persist(); }
+    else if (j && j.code !== 'submit_unknown' && j.code !== 'internal') {
+      st.pending = null; persist();
+      $('starter-why').textContent = j.message; live(j.message); refreshHelper();
+    }
+  } catch { /* It may have been sent. Shown as unknown, never resent. */ }
   app.busy = false; render(); tick(true);
 }
 
@@ -424,12 +457,15 @@ $('del-confirm').addEventListener('click', () => {
   live('Account deleted. A new one was created.');
   render(); tick(true);
 });
-for (const b of document.querySelectorAll('.preset')) b.addEventListener('click', () => { app.amountTouched = true; $('load-amount').value = b.dataset.v; render(); });
-$('load-amount').addEventListener('input', () => { app.amountTouched = true; render(); });
+for (const b of document.querySelectorAll('.preset')) b.addEventListener('click', () => { app.loadTouched = true; $('load-amount').value = b.dataset.v; render(); });
+$('load-amount').addEventListener('input', () => { app.loadTouched = true; render(); });
 $('load-btn').addEventListener('click', loadCredit);
 $('send-review').addEventListener('click', () => startReview('send'));
 $('fail-review').addEventListener('click', () => startReview('fail'));
 $('wd-review').addEventListener('click', () => startReview('withdraw'));
+$('starter-btn').addEventListener('click', getStarter);
+$('send-amount').addEventListener('input', () => { app.sendTouched = true; });
+$('send-back-btn').addEventListener('click', () => { $('send-to').value = app.starter.helper; $('send-to').dispatchEvent(new Event('input')); });
 for (const id of ['send-to', 'send-amount']) $(id).addEventListener('input', () => { if (app.review && app.review.kind === 'send') { app.review = null; render(); } });
 
 render();
