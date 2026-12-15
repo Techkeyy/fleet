@@ -22,7 +22,7 @@ npm ci
 node scripts/verify-evidence.mjs
 ```
 
-It sends nothing. It rechecks all 11 `0x53` transactions below against the chain, then asks the live contract seven approve-or-decline questions at fixed blocks. It exits with an error if any answer differs.
+It sends nothing. It rechecks who paid for all 11 `0x53` transactions below, from receipts, balances and the vault, then asks the live contract seven approve-or-decline questions at fixed blocks. It exits with an error if any answer differs.
 
 ## Boundary 1: no credit, no sponsorship (on-chain receipt)
 
@@ -65,9 +65,46 @@ A sponsor that charges nothing when the target reverts can be drained with faili
 
 B's account also shows one earlier zero-value transfer to itself from 2026-12-13, [`0xf38038ee`](https://atlantic.pharosscan.xyz/tx/0xf38038ee6f2348d1cf6c63700b6989df67120277864e438517c4769f818475f9). Account C made the same transfer in the same block. Neither involves Fleet.
 
-## All sponsored transactions
+## Fee attribution: who paid for each transaction
 
-"Sender" in the fee column means Fleet declined. Who paid is worked out from each sender's own balance in the block before and the block itself, the receipt, and Fleet's `Charged` event, not from the vault balance.
+**Result:** Fleet's vault paid the PROS fee for ten transactions and charged the sender USDC for each. In the eleventh Fleet declined, so the sender paid.
+
+We attribute each fee with four readings. The first three decide it. The vault is only a cross-check, because a vault balance alone does not show which transaction it paid for.
+
+| Reading | Fleet paid | Fleet declined |
+|---|---|---|
+| **Receipt:** type `0x53`, payer is Fleet. Fee = `gasUsed x effectiveGasPrice` | Fee is known | Fee is known |
+| **Sender's PROS**, the block before and the block itself | Unchanged | Falls by exactly the fee |
+| **Fleet's `Charged` event** and the sender's charged USDC | Event present, both amounts match | No event, no change |
+| **Settlement:** Fleet's locked PROS in SponsorRegistry, same two blocks | Falls by exactly the fee | Unchanged |
+
+Receipt status does not say who paid. A failed receipt can be an approved call that reverted (Fleet paid) or a decline (the sender paid). The two look like this:
+
+| | Approved, then reverted [`0xd7e8af43`](https://atlantic.pharosscan.xyz/tx/0xd7e8af43c078a3daf91b8a3b910313e35069049108ddda35417bc0cf8465a304) | Declined [`0x87a5791a`](https://atlantic.pharosscan.xyz/tx/0x87a5791ada6127367c1eeadbc529347eac4a6e1d259b5b3e4f959d953ea92081) |
+|---|---|---|
+| Receipt status | 0 | 0 |
+| Network fee | 0.000033841 PROS | 0.000027995 PROS |
+| Sender's PROS changed by | 0 | -0.000027995 |
+| Vault changed by | -0.000033841 | 0 |
+| USDC charged | 0.000069 | 0 |
+
+### The vault, settled to the last digit
+
+The six sponsored transactions and one refill of the main run account for the whole change in the vault:
+
+| | PROS |
+|---|---|
+| Vault before the run, block 34681865 | 50.000000000000000000 |
+| Fees of the first four sponsored transactions | -0.000158976000000000 |
+| Refill, block 34681959 | +0.000387096774193548 |
+| Fees of the two withdrawals | -0.000136648000000000 |
+| **Vault after the run, block 34681990** | **50.000091472774193548** |
+
+The first four were charged 0.000252 USDC in total. The refill collected that USDC and paid it for the PROS above, at 0.62 USDC per PROS plus the 5% refill bonus.
+
+### Every sponsored transaction
+
+"Sender" in the "Paid by" column means Fleet declined.
 
 | Step | Type | Block | Status | Sender | Network fee | Paid by | USDC charged | Transaction |
 |---|---|---|---|---|---|---|---|---|

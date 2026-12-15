@@ -16,6 +16,8 @@ let bad = 0;
 const check = (ok, text) => { if (!ok) bad++; console.log(`${ok ? 'ok   ' : 'FAIL '} ${text}`); };
 const acct = async (who, block) => F.fleetIface.decodeFunctionResult('accounts', await provider.call({ to: cfg.fleet, data: F.fleetIface.encodeFunctionData('accounts', [who]), blockTag: block }));
 
+const vaultAt = async (block) => F.registryIface.decodeFunctionResult('lockedBalanceOf', await provider.call({ to: cfg.registry, data: F.registryIface.encodeFunctionData('lockedBalanceOf', [cfg.fleet]), blockTag: block }))[0];
+
 // What each sponsored transaction must show. Anything else in the files is a deposit, transfer or refill.
 const rows = [];
 for (const { name, hash } of [...read('live-fleet.json').steps, ...read('live-site.json').steps]) {
@@ -26,10 +28,12 @@ for (const { name, hash } of [...read('live-fleet.json').steps, ...read('live-si
   const [p0, p1, a0, a1] = [await provider.getBalance(tx.from, n - 1), await provider.getBalance(tx.from, n), await acct(tx.from, n - 1), await acct(tx.from, n)];
   const charged = rc.logs.filter((l) => same(l.address, cfg.fleet)).map((l) => F.fleetIface.parseLog(l)).filter((l) => l?.name === 'Charged').reduce((s, l) => s + l.args[1], 0n);
   const fee = BigInt(rc.gasUsed) * BigInt(rc.effectiveGasPrice); const senderPaid = p0 - p1; const status = Number(rc.status);
+  const vaultPaid = await vaultAt(n - 1) - await vaultAt(n);
   const declined = /declines/.test(name); const fails = declined || /that fails/.test(name);
   check(same(tx.payer, cfg.fleet) && status === (fails ? 0 : 1)
-    && (declined ? charged === 0n && senderPaid === fee && a1[1] === a0[1] : charged > 0n && senderPaid === 0n && a1[1] - a0[1] === charged),
-  `${name}: ${status ? 'success' : 'reverted'}, block ${n}, sender paid ${ethers.formatEther(senderPaid)} PROS, Fleet charged ${F.formatUsdc(charged)} USDC`);
+    && (declined ? charged === 0n && senderPaid === fee && a1[1] === a0[1] : charged > 0n && senderPaid === 0n && a1[1] - a0[1] === charged)
+    && vaultPaid === (declined ? 0n : fee),
+  `${name}: ${status ? 'success' : 'reverted'}, block ${n}, fee ${ethers.formatEther(fee)} PROS, sender paid ${ethers.formatEther(senderPaid)}, vault paid ${ethers.formatEther(vaultPaid)}, Fleet charged ${F.formatUsdc(charged)} USDC`);
   rows.push(`| ${name} | \`0x53\` | ${n} | ${status} | \`${tx.from.slice(0, 10)}...\` | ${ethers.formatEther(fee)} PROS | ${declined ? 'Sender' : 'Fleet vault'} | ${F.formatUsdc(charged)} | [\`${hash.slice(0, 12)}...\`](https://atlantic.pharosscan.xyz/tx/${hash}) |`);
 }
 
