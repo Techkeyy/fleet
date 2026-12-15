@@ -275,6 +275,84 @@
       "signedMax": "119",
       "charged": "113",
       "gasLimit": "164678"
+    },
+    {
+      "name": "A gives B 1 USDC",
+      "hash": "0x0d010624004d4b5a72cbe44d8c346ce8349ec3053a5850aa9f77f7af96621953",
+      "block": 34682696,
+      "type": "0x2",
+      "status": 1,
+      "gasUsed": "62159",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f",
+      "before": {
+        "pros": "19790000000000000",
+        "usdc": "0",
+        "credit": "0",
+        "spent": "0",
+        "vault": "50000091472774193548"
+      },
+      "after": {
+        "pros": "19790000000000000",
+        "usdc": "1000000",
+        "credit": "0",
+        "spent": "0",
+        "vault": "50000091472774193548"
+      }
+    },
+    {
+      "name": "Website helper submits B's signed deposit",
+      "hash": "0xa410af2ae109ae05bbfa4d9727be2da2193e39bd631fa4a73a2486cf75ffee17",
+      "block": 34682707,
+      "type": "0x2",
+      "status": 1,
+      "gasUsed": "129657",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f",
+      "before": {
+        "pros": "19790000000000000",
+        "usdc": "1000000",
+        "credit": "0",
+        "spent": "0",
+        "vault": "50000091472774193548"
+      },
+      "after": {
+        "pros": "19790000000000001",
+        "usdc": "0",
+        "credit": "990000",
+        "spent": "0",
+        "vault": "50000091472774193548"
+      }
+    },
+    {
+      "name": "Control: B calls an app, fee paid by Fleet",
+      "hash": "0x8b06af1ee027ba6eb415f4668781bd33952b667a27eece1e28c47ba9326af2a1",
+      "block": 34682719,
+      "type": "0x53",
+      "status": 1,
+      "gasUsed": "33874",
+      "effectiveGasPrice": "1000000000",
+      "who": "0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f",
+      "before": {
+        "pros": "19790000000000001",
+        "usdc": "0",
+        "credit": "990000",
+        "spent": "0",
+        "vault": "50000091472774193548"
+      },
+      "after": {
+        "pros": "19790000000000001",
+        "usdc": "0",
+        "credit": "989955",
+        "spent": "45",
+        "vault": "50000057598774193548"
+      },
+      "result": "SUCCESS",
+      "quoted": "45",
+      "signedMax": "48",
+      "charged": "45",
+      "gasLimit": "64827"
     }
-  ]
+  ],
+  "walletB": "0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f"
 }

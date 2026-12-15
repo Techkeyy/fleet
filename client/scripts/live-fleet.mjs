@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // The whole Fleet journey on Pharos Atlantic, recorded step by step. Stops at the first surprise.
 //   user   a fresh wallet (TEST_USER_PRIVATE_KEY) that holds USDC and only the 1 wei that activates it
+//   B      the challenge's control wallet (PRIVATE_KEY_B): one control transaction
 //   A      the team's experiment wallet (PRIVATE_KEY_A), which also acts as the refiller
-// usage: node --env-file=../.env scripts/live-fleet.mjs user|a|close --yes
+// usage: node --env-file=../.env scripts/live-fleet.mjs user|a|close|b --yes
 import { ethers } from 'ethers';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import * as F from '../src/fleet.js';
@@ -59,7 +60,7 @@ const checkPaidByFleet = ({ r, prep }, want) => {
 };
 
 const phase = process.argv[2];
-must(process.argv.includes('--yes') && ['user', 'a', 'close'].includes(phase), 'usage: live-fleet.mjs user|a|close --yes');
+must(process.argv.includes('--yes') && ['user', 'a', 'close', 'b'].includes(phase), 'usage: live-fleet.mjs user|a|close|b --yes');
 
 if (phase === 'user') {
   const s = await state(U.address);
@@ -89,5 +90,22 @@ if (phase === 'close') {
   for (const [n, w] of [['User', U], ['A', A]]) {
     checkPaidByFleet(await sponsored(`${n} withdraws all credit, fee paid by Fleet`, w, { to: cfg.fleet, data: F.fleetIface.encodeFunctionData('withdraw', [F.MAX_UINT256]) }), 'SUCCESS');
   }
+}
+if (phase === 'b') {
+  const B = new ethers.Wallet(process.env.PRIVATE_KEY_B, provider);
+  log.walletB = B.address;
+  const s = await state(B.address);
+  // B's only earlier transaction is a zero-value self-transfer from wallet setup, 0xf38038ee..., block 34554239.
+  must(await provider.getTransactionCount(B.address, 'pending') === 1, 'B has already sent its control transaction');
+  if (s.credit === 0n) {
+    if (s.usdc === 0n) await record('A gives B 1 USDC', B.address, (await usdc.connect(A).transfer(B.address, 1_000_000n)).hash);
+    const open = await F.signOpen(B, { amount: 1_000_000n, helperFee: 10_000n });
+    const res = await fetch(HELPER_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(open, big) });
+    const j = await res.json(); must(j.ok && j.hash, `helper said ${res.status} ${j.code}`);
+    const o = await record('Website helper submits B\'s signed deposit', B.address, j.hash);
+    must(o.status === 1 && o.after.credit === 990_000n, 'deposit not credited');
+  }
+  checkPaidByFleet(await sponsored('Control: B calls an app, fee paid by Fleet', B, run(1n)), 'SUCCESS');
+  must(await provider.getTransactionCount(B.address) === 2, 'B should have sent exactly one control transaction');
 }
 console.log('phase done:', phase);

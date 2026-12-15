@@ -53,6 +53,14 @@ On 2026-12-15 Fleet ran end to end with a funded vault. The test user was a new 
 
 The vault held 50.000000000 PROS before the run and 50.000091473 after it. One refill from the collected USDC covered the cost of all six transactions. The refiller was the team's own wallet, so this shows the mechanism works, not that outside sellers will show up. Balances before and after each step, with block heights, are in [`evidence/live-fleet.json`](evidence/live-fleet.json), written by `client/scripts/live-fleet.mjs`.
 
+### Account B control
+
+Account B (`0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f`) sent one control transaction, paid by Fleet: [`0x8b06af1e`](https://atlantic.pharosscan.xyz/tx/0x8b06af1ee027ba6eb415f4668781bd33952b667a27eece1e28c47ba9326af2a1), block 34682719, success. B paid 0 PROS and was charged 0.000045 USDC, exactly the quote. The vault paid 0.000033874 PROS and held 50.000057599 PROS after it.
+
+- Before it, wallet A gave B 1 USDC ([`0x0d010624`](https://atlantic.pharosscan.xyz/tx/0x0d010624004d4b5a72cbe44d8c346ce8349ec3053a5850aa9f77f7af96621953)) and the website helper submitted B's signed deposit ([`0xa410af2a`](https://atlantic.pharosscan.xyz/tx/0xa410af2ae109ae05bbfa4d9727be2da2193e39bd631fa4a73a2486cf75ffee17)).
+- B's account also shows one earlier transaction from 2026-12-13, a zero-value transfer to itself ([`0xf38038ee`](https://atlantic.pharosscan.xyz/tx/0xf38038ee6f2348d1cf6c63700b6989df67120277864e438517c4769f818475f9)). Account C made the same kind of transfer in the same block. Neither involves Fleet.
+- B holds PROS, so this is a control for normal accounts. The no-PROS case is the test user above.
+
 ## What is proven and what is not
 
 | Claim | Status | Evidence |
@@ -182,7 +190,7 @@ The owner address is fixed at deployment.
 - 5 fork tests pass against the live Atlantic registry and Circle's test USDC.
 - An independent review by an AI agent found no critical issues, and its fixes are in.
 - Deployed on Atlantic with a 2 gwei gas price cap. Details are in [`deployments/688689.json`](deployments/688689.json).
-- The vault is funded with 50 PROS from the challenge's Event Treasury, and six `0x53` transactions have been paid by Fleet.
+- The vault is funded with 50 PROS from the challenge's Event Treasury, and seven `0x53` transactions have been paid by Fleet: six in the run above and Account B's control.
 
 ## Specification
 
