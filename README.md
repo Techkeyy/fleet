@@ -2,7 +2,7 @@
 
 **Use Pharos with only USDC. Fleet pays the network fee in PROS and charges you in USDC.**
 
-**[Live app](https://fleet-pharos.vercel.app/app)** · **[Challenge proof](SUBMISSION_PROOF.md)** · **[A sponsored transaction on chain](https://atlantic.pharosscan.xyz/tx/0x8b06af1ee027ba6eb415f4668781bd33952b667a27eece1e28c47ba9326af2a1)** · [Contract](src/Fleet.sol) · [Evidence files](evidence/)
+**[Live app](https://fleet-pharos.vercel.app/app)** · **[Demo video](https://youtu.be/jXltSs-GanI)** · **[Challenge proof](SUBMISSION_PROOF.md)** · **[A sponsored transaction on chain](https://atlantic.pharosscan.xyz/tx/0x8b06af1ee027ba6eb415f4668781bd33952b667a27eece1e28c47ba9326af2a1)** · [Contract](src/Fleet.sol) · [Evidence files](evidence/)
 
 Pharos charges every network fee in PROS. Someone who holds USDC and no PROS cannot send that USDC, or even use an app to swap it.
 
@@ -11,6 +11,10 @@ Pharos charges every network fee in PROS. Someone who holds USDC and no PROS can
 Fleet is a gas sponsor for people in that position, and for apps that serve them. Users load a small USDC balance once. After that Fleet pays the PROS fee for each transaction and takes a USDC charge, shown before they confirm. Unused balance can be withdrawn.
 
 <sub>Built for the Pharos "Build Gasless on Pharos" developer challenge, Track 1, custom `willPay` sponsor. Runs on Pharos Atlantic testnet with test money.</sub>
+
+[![Watch the Fleet demo video, 83 seconds](docs/images/demo.jpg)](https://youtu.be/jXltSs-GanI)
+
+<sub>Watch the 83-second demo. The app footage is the live site on testnet.</sub>
 
 ![Fleet's front page: "Out of PROS? Pay in USDC."](docs/images/home.png)
 
