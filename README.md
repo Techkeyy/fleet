@@ -114,7 +114,7 @@ The fork run has 5 tests.
 
 ## Web app
 
-[fleet-pharos.vercel.app](https://fleet-pharos.vercel.app) runs the whole flow in a browser on Pharos Atlantic testnet: create a test account, load USDC, send without PROS, withdraw. The source is in `web/`.
+[fleet-pharos.vercel.app/app](https://fleet-pharos.vercel.app/app) explains what Fleet does for a user in plain words, then runs the whole flow in a browser on Pharos Atlantic testnet: create a test account, load USDC, send without PROS, withdraw. The source is in `web/`.
 
 The page reads the vault live and switches loading and sending off when it cannot pay. A small helper submits each first deposit for a fixed 0.01 USDC fee. While its small stock lasts, it also gives each new account 0.25 test USDC, so you can try Fleet when Circle's faucet is down.
 

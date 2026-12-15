@@ -18,5 +18,5 @@ export default defineConfig({
   // One copy of ethers for the page and the client library.
   resolve: { alias: { ethers: path.resolve(import.meta.dirname, 'node_modules/ethers') } },
   server: { fs: { allow: ['..'] } },
-  build: { target: 'es2022' },
+  build: { target: 'es2022', rollupOptions: { input: ['index.html', 'app.html'] } },
 });

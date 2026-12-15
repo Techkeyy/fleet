@@ -1,19 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// Everything that moves: the pump, the hose, the tanks, the gauge, the loop map and the scroll reveals.
-// No wallet or transaction logic lives here.
+// The front page: the pump, the hose, the two tanks and the loop map.
 import * as M from './math.js';
-
-const $ = (id) => document.getElementById(id);
-const all = (sel, root = document) => [...root.querySelectorAll(sel)];
-const anim = !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window;
-if (anim) document.documentElement.classList.add('anim');
+import { $, all, anim, dec } from './motion.js';
 
 let price = 620_000n; // replaced by the contract's live price once it is read
-const dec = (v, unit, places) => {
-  const n = BigInt(v) / 10n ** BigInt(unit - places);
-  const s = n.toString().padStart(places + 1, '0');
-  return `${s.slice(0, -places)}.${s.slice(-places)}`;
-};
 
 /* ---------- rolling number drums ---------- */
 const STRIP = '0123456789'.split('').map((d) => `<i>${d}</i>`).join('');
@@ -87,8 +77,8 @@ if (anim && matchMedia('(hover: hover)').matches) {
   });
   hero.addEventListener('pointerleave', () => { nz.tx = nz.hx; nz.ty = nz.hy; wake(); });
 }
-addEventListener('resize', () => { measureHose(); drive(); });
-document.fonts?.ready.then(() => { measureHose(); drive(); });
+addEventListener('resize', measureHose);
+document.fonts?.ready.then(measureHose);
 
 /* ---------- two tanks ---------- */
 let sim = M.newSim();
@@ -110,52 +100,16 @@ function send(failed) {
   const was = sim; sim = M.simSend(sim, price);
   const took = sim.till - was.till;
   all('.tank').forEach((t) => { t.classList.remove('hit'); void t.getBoundingClientRect(); if (failed) t.classList.add('hit'); });
-  const got = took ? `Fleet charged ${dec(took, 6, 2)} USDC for ${failed ? 'failing calls' : 'the same work'}.` : 'Fleet is out of PROS too, so it stopped paying and stopped charging.';
-  drawSim(sim.plain === 0n ? `The sponsor with no charge is empty and has nothing to refill with. ${took ? `Fleet holds ${dec(sim.till, 6, 2)} USDC.` : got}` : `Both tanks paid ${dec(M.BATCH_PROS, 18, 2)} PROS. ${got}`);
+  const got = took ? `Fleet charged ${dec(took, 6, 2)} USDC for ${failed ? 'failed transactions' : 'the same work'}.` : 'Fleet is out of PROS too, so it stopped paying and stopped charging.';
+  drawSim(sim.plain === 0n ? `The free service is empty and has nothing to refill with. ${took ? `Fleet holds ${dec(sim.till, 6, 2)} USDC.` : got}` : `Both tanks paid ${dec(M.BATCH_PROS, 18, 2)} PROS. ${got}`);
 }
 $('sim-bad').addEventListener('click', () => send(true));
 $('sim-good').addEventListener('click', () => send(false));
-$('sim-reset').addEventListener('click', () => { sim = M.newSim(); drawSim('Both tanks start with 50 PROS. Send some failing calls.'); });
+$('sim-reset').addEventListener('click', () => { sim = M.newSim(); drawSim('Both tanks start with 50 PROS. Send some that fail.'); });
 $('sim-refill').addEventListener('click', () => {
   const spent = sim.till; sim = M.simRefill(sim, price);
   drawSim(`Fleet bought ${dec(M.refillPros(spent, price), 18, 2)} PROS with ${dec(spent, 6, 2)} USDC. Its tank now holds ${dec(sim.fleet, 18, 2)} PROS.`);
 });
-
-/* ---------- the live gauge ---------- */
-const trim = (s) => (s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s);
-/** facts: { locked, cap } in wei, or null when unread. `min` is the level the network requires. Half of the dial is that level. */
-export function setGauge(facts, min, vault) {
-  const known = typeof facts.locked === 'bigint' && typeof facts.cap === 'bigint' && min > 0n;
-  const part = known ? Math.min(1, Number(facts.locked) / Number(min) / 2) : 0;
-  $('needle').style.transform = `rotate(${-84 + part * 168}deg)`;
-  $('tank-now').textContent = typeof facts.locked === 'bigint' ? `${trim(dec(facts.locked, 18, 4))} PROS` : 'unknown';
-  $('tank-min').textContent = known ? `Needs ${trim(dec(min, 18, 2))} PROS before it can pay fees` : 'Could not read the chain. Trying again.';
-  $('lamp').dataset.on = vault.canSponsor ? 'yes' : vault.state === 'unknown' ? 'unknown' : 'no';
-  $('lamp-t').textContent = vault.canSponsor ? 'Open' : vault.state === 'unknown' ? 'Tank unread' : vault.state === 'empty' ? 'Tank empty' : 'Paused';
-}
-
-/* ---------- the station route ---------- */
-let picked = null; let shown = ''; let derived = '';
-/** Shows one step at a time. A step the person picked stays open until the journey itself moves on. */
-export function showStep(current) {
-  if (current && current !== derived) { derived = current; picked = null; }
-  const now = picked ?? derived;
-  all('.route button').forEach((b) => { b.dataset.state = $(`step-${b.dataset.go}`).dataset.state; b.setAttribute('aria-pressed', String(b.dataset.go === now)); });
-  if (now === shown) return;
-  shown = now;
-  all('.step').forEach((s) => { s.hidden = s.id !== `step-${now}`; });
-}
-all('.route button').forEach((b) => b.addEventListener('click', () => { picked = b.dataset.go; showStep(); }));
-
-/* The card tilts towards the pointer. */
-const card = $('card');
-if (anim && matchMedia('(hover: hover)').matches) {
-  card.addEventListener('pointermove', (e) => {
-    const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height;
-    card.style.setProperty('--rx', `${(0.5 - y) * 9}deg`); card.style.setProperty('--ry', `${(x - 0.5) * 11}deg`); card.style.setProperty('--sx', `${x * 100}%`);
-  });
-  card.addEventListener('pointerleave', () => { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); });
-}
 
 /* ---------- the loop map ---------- */
 const LEGS = [[120, 96, 520, 96, 'USDC'], [520, 96, 520, 344, 'USDC'], [520, 344, 120, 344, 'PROS'], [120, 344, 120, 96, 'PROS']];
@@ -181,50 +135,7 @@ function loop(ts) {
 }
 items.forEach((b, i) => b.addEventListener('click', () => { auto = false; setLeg(i); }));
 setLeg(0);
-
-/* ---------- scroll: the tanker, reveals, headlines ---------- */
-const truck = $('truck');
-let queued = false;
-function drive() {
-  queued = false;
-  const max = document.documentElement.scrollHeight - innerHeight;
-  const p = max > 0 ? Math.min(1, scrollY / max) : 0;
-  const from = document.querySelector('.brand').getBoundingClientRect().right + 18; const to = document.querySelector('.top nav').getBoundingClientRect().left - 74;
-  truck.hidden = to - from < 90; // no road between the logo and the menu on small screens
-  truck.style.setProperty('--x', `${from + p * (to - from)}px`); truck.style.setProperty('--r', `${scrollY * 0.9}deg`);
-}
-addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(drive); } }, { passive: true });
-
-function splitWords(node, ctr) {
-  for (const c of [...node.childNodes]) {
-    if (c.nodeType === 1) { splitWords(c, ctr); continue; }
-    if (c.nodeType !== 3) continue;
-    const frag = document.createDocumentFragment();
-    for (const t of c.nodeValue.split(/(\s+)/)) {
-      if (!t) continue;
-      if (/^\s+$/.test(t)) { frag.append(' '); continue; }
-      const w = document.createElement('span'); const i = document.createElement('span');
-      w.className = 'w'; w.setAttribute('aria-hidden', 'true'); i.className = 'wi'; i.textContent = t; i.style.setProperty('--k', ctr.n++);
-      w.append(i); frag.append(w);
-    }
-    c.replaceWith(frag);
-  }
-}
 if (anim) {
-  for (const h of all('.split')) {
-    const text = h.textContent.trim(); splitWords(h, { n: 0 });
-    const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = text; h.prepend(sr);
-  }
-  const io = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    io.unobserve(e.target); e.target.classList.add('in');
-    for (const n of all('[data-count]', e.target)) {
-      const to = +n.dataset.count; const t0 = performance.now();
-      const step = (ts) => { const p = Math.min(1, Math.max(0, (ts - t0) / 1300)); n.textContent = Math.round(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
-      requestAnimationFrame(step);
-    }
-  }), { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
-  all('.split, .stamp, .fade').forEach((n) => io.observe(n));
   new IntersectionObserver((es) => {
     mapOn = es[0].isIntersecting;
     if (mapOn && !raf) { legStart = performance.now(); raf = requestAnimationFrame(loop); }
@@ -238,4 +149,10 @@ for (const b of all('.copy')) {
   });
 }
 
-setPrice(price); drawSim(); measureHose(); drive();
+/** The pump's light: can Fleet pay fees right now? */
+export function setLamp(vault) {
+  $('lamp').dataset.on = vault.canSponsor ? 'yes' : vault.state === 'unknown' ? 'unknown' : 'no';
+  $('lamp-t').textContent = vault.canSponsor ? 'Open' : vault.state === 'unknown' ? 'Tank unread' : vault.state === 'empty' ? 'Tank empty' : 'Paused';
+}
+
+setPrice(price); drawSim(); measureHose();

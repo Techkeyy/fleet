@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFC61A">
+  <title>Use Fleet: what it does for you, and a live try</title>
+  <meta name="description" content="See what Fleet does for you in plain words, then send USDC on Pharos without holding PROS. Test money.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<a class="skip" href="#use">Skip to the app</a>
+
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <defs>
+    <symbol id="i-pump" viewBox="0 0 48 48"><path d="M9 43V9a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v34M5 43h30M14 11h12v10H14zM31 25h4a3 3 0 0 1 3 3v7a3 3 0 0 0 6 0V18l-7-8"/></symbol>
+    <symbol id="i-key" viewBox="0 0 48 48"><circle cx="15" cy="30" r="9"/><path d="M22 24 41 6M33 13l6 6M27 19l5 5"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M30 18c-1-4-11-5-11 1s11 4 11 10-10 5-12 1M24 10v4M24 34v4"/></symbol>
+    <symbol id="i-card" viewBox="0 0 48 48"><rect x="4" y="10" width="40" height="28" rx="4"/><path d="M4 19h40M11 30h10M32 30h5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 48 48"><path d="M5 23 43 6 30 42l-8-15zM22 27 43 6"/></symbol>
+    <symbol id="i-out" viewBox="0 0 48 48"><path d="M8 28v12h32V28M24 5v25M14 20l10 10 10-10"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="wrap wide bar">
+    <a class="brand" href="/" aria-label="Fleet home"><span class="mark"><svg aria-hidden="true"><use href="#i-pump"/></svg></span>Fleet</a>
+    <nav aria-label="Main">
+      <a href="#what">What it does</a>
+      <a href="#use">Try it</a>
+      <a href="#questions">Questions</a>
+      <a href="/">Home</a>
+    </nav>
+  </div>
+  <div class="truck" id="truck" aria-hidden="true">
+    <svg viewBox="0 0 74 34">
+      <path class="t-tank" d="M3 8a5 5 0 0 1 5-5h34a5 5 0 0 1 5 5v11a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path class="t-band" d="M19 3h12v21H19z"/>
+      <path class="t-cab" d="M49 8h11l10 9v8H49z"/><path class="t-win" d="M54 12h5l5 5H54z"/><path class="t-base" d="M3 26h67"/>
+      <g class="wheel"><circle cx="14" cy="27" r="5.500"/><path d="M14 22v10M9 27h10"/></g>
+      <g class="wheel"><circle cx="33" cy="27" r="5.500"/><path d="M33 22v10M28 27h10"/></g>
+      <g class="wheel"><circle cx="60" cy="27" r="5.500"/><path d="M60 22v10M55 27h10"/></g>
+    </svg>
+  </div>
+</header>
+
+<main>
+<section class="hero explain" id="what">
+  <div class="wrap wide">
+    <p class="eyebrow"><span class="idx">01</span> What Fleet does for you</p>
+    <h1 class="split">You have USDC. The network wants PROS.</h1>
+    <p class="lede">Every action on Pharos costs a small fee, and that fee must be paid in a coin called PROS. With no PROS, you cannot move your own USDC. Fleet pays the fee for you and takes a small USDC charge instead.</p>
+
+    <div class="panel toll" id="toll">
+      <div class="toll-pick" role="group" aria-label="What do you want to do?">
+        <p class="rl">What do you want to do?</p>
+        <button type="button" class="grade" data-case="send"><b>Send USDC</b></button>
+        <button type="button" class="grade" data-case="app"><b>Use an app</b></button>
+        <button type="button" class="grade" data-case="fail"><b>Something fails</b></button>
+        <button type="button" class="grade" data-case="pros"><b>Send PROS</b></button>
+      </div>
+      <div class="toll-mode" role="group" aria-label="With or without Fleet">
+        <button type="button" data-mode="off">Without Fleet</button>
+        <button type="button" data-mode="on">With Fleet</button>
+      </div>
+      <svg class="tollmap" viewBox="0 0 900 300" aria-hidden="true">
+        <path class="tm-road" d="M-600 232H1500"/><path class="tm-dash" d="M-600 232H1500"/>
+        <g class="tm-place"><path d="M36 190v-62l44-34 44 34v62z"/><path d="M68 190v-34h24v34"/><text x="80" y="74">You</text></g>
+        <g class="tm-place"><path d="M776 190V104h88v86z"/><path d="M764 104h112l-12-24H776zM806 190v-40h28v40"/><text x="820" y="60" id="tm-dest">Friend</text></g>
+        <g class="tm-booth"><path d="M418 206V92h74v114z"/><path d="M404 92h102l-14-26h-74zM434 112h42v34h-42z"/><text x="455" y="46">Network fee</text></g>
+        <g class="tm-arm"><path class="a1" d="M518 190h118"/><path class="a2" d="M518 190h118"/></g><path class="tm-post" d="M518 206v-34"/>
+        <g class="tm-coin"><circle cx="455" cy="129" r="26"/><text x="455" y="134">PROS</text></g>
+        <g class="tm-truck"><g transform="translate(0 168) scale(1.75)">
+          <path class="t-tank" d="M3 8a5 5 0 0 1 5-5h34a5 5 0 0 1 5 5v11a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path class="t-band" d="M19 3h12v21H19z"/><path class="t-cab" d="M49 8h11l10 9v8H49z"/><path class="t-win" d="M54 12h5l5 5H54z"/><path class="t-base" d="M3 26h67"/>
+          <circle cx="14" cy="27" r="5.500"/><circle cx="33" cy="27" r="5.500"/><circle cx="60" cy="27" r="5.500"/></g></g>
+      </svg>
+      <div class="toll-say" aria-live="polite"><h2 id="toll-h"></h2><p id="toll-p"></p></div>
+      <dl class="toll-who"><div><dt>Network fee paid by</dt><dd id="toll-fee"></dd></div><div><dt>Do you need PROS?</dt><dd id="toll-need"></dd></div><div><dt>What you pay</dt><dd id="toll-pay"></dd></div></dl>
+    </div>
+
+    <div class="cta"><a class="btn ink" href="#use">Try it with test money</a><a class="btn ghost" href="#questions">Can I use my own wallet?</a></div>
+  </div>
+</section>
+
+<section class="sec words" aria-labelledby="words-h">
+  <div class="wrap wide wordgrid">
+    <h2 class="split" id="words-h">Think of a company fuel card.</h2>
+    <dl class="fade">
+      <div><dt>Your card</dt><dd>USDC you set aside with Fleet to pay for fees. You can take it back.</dd></div>
+      <div><dt>The tank</dt><dd>Fleet's own supply of PROS. It pays the network fee each time you send.</dd></div>
+      <div><dt>The charge</dt><dd>A small amount of USDC taken from your card for each transaction. You see it before you confirm.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="sec yellow" id="use">
+  <div class="wrap wide">
+    <p class="eyebrow fade"><span class="idx">02</span> Try it</p>
+    <h2 class="split">Now try it yourself.</h2>
+    <p class="leadp fade">This is the real thing, running on the Pharos test network with test money. Follow the five stops from left to right. You do not need a wallet.</p>
+
+    <div class="station">
+      <aside class="side" aria-label="Your card and receipts">
+        <section class="card" id="card" aria-labelledby="card-h">
+          <i class="sheen" aria-hidden="true"></i>
+          <div class="card-top"><h3 id="card-h">Fleet card</h3><svg class="emv" viewBox="0 0 44 34" aria-hidden="true"><rect x="2" y="2" width="40" height="30" rx="6"/><path d="M2 12h12v10H2M42 12H30v10h12M14 2v30M30 2v30"/></svg></div>
+          <p class="card-label">Card balance</p>
+          <p class="card-credit" id="card-credit"><span class="num">...</span> <span class="unit">USDC</span></p>
+          <dl class="card-rows">
+            <div><dt>Account</dt><dd><span id="card-addr" class="mono"></span> <button type="button" class="chip" id="card-copy">Copy</button></dd></div>
+            <div><dt>USDC in account</dt><dd id="card-usdc">...</dd></div>
+            <div><dt>PROS in account</dt><dd id="card-pros">...</dd></div>
+          </dl>
+          <p class="card-foot"><span id="card-updated">Checking the chain</span> <button type="button" class="chip" id="card-refresh">Check now</button></p>
+        </section>
+        <section class="printer" aria-labelledby="slip-h">
+          <div class="slot" aria-hidden="true"></div>
+          <div class="slip">
+            <h3 id="slip-h">Receipts</h3>
+            <div id="pending"></div>
+            <ol id="receipts" class="receipts"></ol>
+            <p id="receipts-empty" class="slip-empty">Nothing printed yet. Each transaction you make prints a line here.</p>
+          </div>
+        </section>
+      </aside>
+
+      <div class="panel console">
+        <div class="gaugebar">
+          <svg class="gauge" viewBox="0 0 200 122" aria-hidden="true">
+            <path class="g-arc" d="M22 104a78 78 0 0 1 156 0"/><path class="g-low" d="M22 104a78 78 0 0 1 78-78"/><path class="g-tick" d="M22 104h16M100 26v16M178 104h-16M45 49l11 11M155 49l-11 11"/>
+            <text x="60" y="80">E</text><text x="140" y="80">F</text>
+            <g class="needle" id="needle"><path d="M94 104 100 38l6 66z"/></g><circle class="g-hub" cx="100" cy="104" r="9"/>
+          </svg>
+          <div class="gaugetxt"><p class="rl">Fleet's tank, live</p><p class="gv" id="tank-now">...</p><p class="gm" id="tank-min">Reading the chain</p></div>
+        </div>
+        <div id="vault-notice" class="notice" role="status" hidden></div>
+
+        <div class="route" role="group" aria-label="Steps">
+          <button type="button" data-go="account"><span class="stop"><svg aria-hidden="true"><use href="#i-key"/></svg></span><b>Account</b></button>
+          <button type="button" data-go="fund"><span class="stop"><svg aria-hidden="true"><use href="#i-coin"/></svg></span><b>USDC</b></button>
+          <button type="button" data-go="load"><span class="stop"><svg aria-hidden="true"><use href="#i-card"/></svg></span><b>Load</b></button>
+          <button type="button" data-go="send"><span class="stop"><svg aria-hidden="true"><use href="#i-send"/></svg></span><b>Send</b></button>
+          <button type="button" data-go="withdraw"><span class="stop"><svg aria-hidden="true"><use href="#i-out"/></svg></span><b>Withdraw</b></button>
+        </div>
+
+        <ol class="steps" id="steps">
+          <li class="step" id="step-account" data-state="done">
+            <h3>Your account <span class="stag" id="tag-account">Ready</span></h3>
+            <p>This page made a practice account for you. It is for test money only, so never send real money to it. It lives in this browser: anyone who can open this browser can use it, and clearing your site data removes it.</p>
+            <div class="actions">
+              <button type="button" class="btn ghost sm" id="acct-copy">Copy address</button>
+              <button type="button" class="btn ghost sm" id="acct-reveal" aria-expanded="false" aria-controls="acct-keybox">Show key</button>
+              <button type="button" class="btn quiet danger" id="acct-delete">Delete account</button>
+            </div>
+            <div id="acct-keybox" class="keybox" hidden>
+              <label for="acct-key">Account key (it works like a password, so keep it private)</label>
+              <div class="row"><input id="acct-key" class="mono" readonly value="" autocomplete="off" spellcheck="false"><button type="button" class="btn ghost sm" id="acct-copykey">Copy key</button></div>
+            </div>
+          </li>
+
+          <li class="step" id="step-fund" data-state="current">
+            <h3>Get test USDC <span class="stag" id="tag-fund">Waiting</span></h3>
+            <div id="starter" class="status starter" hidden>
+              <p id="starter-text"></p>
+              <button type="button" class="btn primary" id="starter-btn">Get starter USDC</button>
+              <p class="why" id="starter-why" role="status"></p>
+            </div>
+            <p>Or use Circle's free test faucet: copy your address, open the faucet, choose Pharos Testnet, and paste it there.</p>
+            <div class="addrbox"><span class="mono" id="fund-addr"></span><button type="button" class="btn ghost sm" id="fund-copy">Copy address</button></div>
+            <p class="actions"><a class="btn primary" href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer">Open Circle faucet</a></p>
+            <p id="fund-status" class="status"></p>
+          </li>
+
+          <li class="step" id="step-load" data-state="later">
+            <h3>Load your card <span class="stag" id="tag-load">Locked</span></h3>
+            <p>Choose how much USDC to put on your card. Leave some in the account so you have USDC to send. You approve it once and this site does the rest, so you need no PROS for this step either.</p>
+            <div class="field">
+              <label for="load-amount">Amount (USDC)</label>
+              <div class="row">
+                <input id="load-amount" inputmode="decimal" autocomplete="off" value="5">
+                <button type="button" class="preset" data-v="1">1</button>
+                <button type="button" class="preset" data-v="5">5</button>
+                <button type="button" class="preset" data-v="10">10</button>
+              </div>
+              <p class="hint" id="load-hint"></p>
+            </div>
+            <p class="math" id="load-math" aria-live="polite"></p>
+            <p class="actions"><button type="button" class="btn primary" id="load-btn">Load my card</button></p>
+            <p class="why" id="load-why" role="status"></p>
+          </li>
+
+          <li class="step" id="step-send" data-state="later">
+            <h3>Send without PROS <span class="stag" id="tag-send">Locked</span></h3>
+            <p>Send USDC to an address. Fleet pays the network fee and takes a small charge from your card. You see the charge before you confirm.</p>
+            <div class="field">
+              <label for="send-to">Send to</label>
+              <input id="send-to" class="mono" autocomplete="off" spellcheck="false" placeholder="0x...">
+              <p class="hint err" id="send-to-err" role="alert"></p>
+              <p id="send-back" hidden>No address to hand? <button type="button" class="chip" id="send-back-btn">Use our address</button></p>
+            </div>
+            <div class="field">
+              <label for="send-amount">Amount (USDC)</label>
+              <input id="send-amount" inputmode="decimal" autocomplete="off" value="1">
+              <p class="hint err" id="send-amount-err" role="alert"></p>
+            </div>
+            <p class="actions"><button type="button" class="btn primary" id="send-review">Review and send USDC</button></p>
+            <p class="why" id="send-why" role="status"></p>
+            <div id="review-send" class="review" hidden></div>
+            <div class="aside-action">
+              <p>Curious what happens when a transaction fails? Send one that is built to fail. Fleet still pays the fee, so your card is still charged.</p>
+              <button type="button" class="btn ghost sm" id="fail-review">Try one that fails</button>
+            </div>
+          </li>
+
+          <li class="step" id="step-withdraw" data-state="later">
+            <h3>Withdraw what is left <span class="stag" id="tag-withdraw">Locked</span></h3>
+            <p>Move what is left on your card back to your account as USDC. Fleet pays this fee too, and takes its small charge from the card first.</p>
+            <p class="actions"><button type="button" class="btn primary" id="wd-review">Review withdrawal</button></p>
+            <p class="why" id="wd-why" role="status"></p>
+            <div id="review-wd" class="review" hidden></div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="questions">
+  <div class="wrap narrow">
+    <p class="eyebrow fade"><span class="idx">03</span> Questions</p>
+    <h2 class="split">What people ask first.</h2>
+    <details class="how" open><summary>Can I use my normal wallet?</summary><div class="how-body"><p>Not yet. Fleet uses a new kind of Pharos transaction, and wallets like MetaMask cannot send it yet. That is why this page gives you a practice account.</p><p>The goal is for a wallet or app to build Fleet in. You would keep your own wallet, press Send as usual, and see the fee in USDC.</p></div></details>
+    <details class="how"><summary>When would I need Fleet?</summary><div class="how-body"><p>When you have USDC on Pharos but no PROS. For example, someone pays you in USDC and you want to send some of it on. Without PROS, that USDC is stuck until you find some.</p><p>If you already hold PROS, you can pay the fee yourself and do not need Fleet.</p></div></details>
+    <details class="how"><summary>What does it cost?</summary><div class="how-body"><p>Loading your card costs 0.01 USDC each time. After that, each transaction has its own small charge, normally far less than a cent at today's test network fees. It covers the most the fee could be, plus 10%.</p></div></details>
+    <details class="how"><summary>What if my transaction fails?</summary><div class="how-body"><p>Your card is still charged. The network did the work and Fleet paid for it. You never pay more than the maximum shown before you confirm.</p></div></details>
+    <details class="how"><summary>Can I get my money back?</summary><div class="how-body"><p>Yes. Use the Withdraw stop to move what is left on your card back to your account. Fleet pays that network fee too. If Fleet's tank is ever too low, you need a little PROS of your own to withdraw.</p></div></details>
+  </div>
+</section>
+</main>
+
+<footer class="foot"><div class="wrap wide"><p><a href="https://github.com/Techkeyy/fleet" target="_blank" rel="noopener noreferrer">GitHub</a> <a href="https://atlantic.pharosscan.xyz/address/0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B" target="_blank" rel="noopener noreferrer">Contract</a></p><p>Testnet only. Apache-2.0. Fonts: Instrument Serif, Inter, JetBrains Mono (SIL OFL).</p></div></footer>
+
+<dialog id="del-dialog" aria-labelledby="del-h">
+  <form method="dialog">
+    <h3 id="del-h">Delete this account?</h3>
+    <p id="del-warn"></p>
+    <p>The key is removed from this browser. Without a copy of it, the account cannot be recovered.</p>
+    <div class="actions">
+      <button type="button" class="btn red sm" id="del-confirm">Delete account</button>
+      <button type="button" class="btn ghost sm" id="del-cancel">Keep it</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="live" class="sr" aria-live="polite" role="status"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

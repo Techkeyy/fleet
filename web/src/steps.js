@@ -111,18 +111,18 @@ export function whyNot(action, s) {
     // Never take USDC in while it could not be sent or withdrawn again.
     if (!s.vault || s.vault.state === 'unknown') return s.vault?.reason ?? 'Checking Fleet.';
     if (!s.vault.canSponsor) return 'Loading is off until Fleet can cover fees again, so your USDC cannot get stuck.';
-    if (s.helper !== 'online') return s.helper === 'checking' ? 'Checking the helper.' : 'The helper is offline, so loading is paused.';
+    if (s.helper !== 'online') return s.helper === 'checking' ? 'Checking if loading is available.' : 'Loading is offline right now. It switches on by itself when it is back.';
     if (s.usdc === null) return 'Checking your balance.';
     if (s.usdc === 0n) return 'Get test USDC to unlock this.';
     return '';
   }
   if (action === 'send' || action === 'fail' || action === 'withdraw') {
-    if (s.credit === null) return 'Checking your credit.';
+    if (s.credit === null) return 'Checking your card.';
     if (!s.vault || s.vault.state === 'unknown') return s.vault?.reason ?? 'Checking Fleet.';
     if (action === 'withdraw' && canWithdrawDirect(s)) return '';
     if (action === 'withdraw' && !s.vault.canSponsor && s.credit > 0n) return `${s.vault.reason} To withdraw now, send this account 0.001 PROS and it can pay the fee itself.`;
     if (!s.vault.canSponsor) return `${s.vault.reason} It will switch on by itself once the tank is refilled.`;
-    if (s.credit === 0n) return 'Load credit to unlock this.';
+    if (s.credit === 0n) return 'Load your card to unlock this.';
     if (action === 'send' && (s.usdc === null || s.usdc === 0n)) return 'Your account holds no USDC to send. Get more test USDC to unlock this.';
     return '';
   }
@@ -139,7 +139,7 @@ export function plainReason(r) {
     GAS_PRICE_ABOVE_CAP: 'The network fee is above the limit Fleet covers.',
     NOT_ENOUGH_CREDIT: r?.message,
     OVER_MAX: 'The charge moved above your maximum. Review again to get a fresh quote.',
-    NOT_ACTIVATED: 'This account is not activated yet. Loading credit activates it.',
+    NOT_ACTIVATED: 'This account is not activated yet. Loading your card activates it.',
     WILLPAY_DECLINED: 'Fleet would decline this transaction.',
   };
   if (map[c]) return map[c];
@@ -156,11 +156,11 @@ export function mapResult(status, { usdcCharged = 0n } = {}) {
     case 'SUCCESS':
       return { tone: 'confirmed', label: 'Confirmed', title: 'Done', detail: `It went through. Fleet charged ${charge} USDC for the network fee.` };
     case 'TARGET_REVERTED':
-      return { tone: 'failed', label: 'Failed', title: 'The call failed, and the charge still stands', detail: `The app you called rejected the transaction, but the network still did the work. Fleet charged ${charge} USDC, the same as for a call that works.` };
+      return { tone: 'failed', label: 'Failed', title: 'It failed, and the charge still stands', detail: `The app you called rejected the transaction, but the network still did the work. Fleet charged ${charge} USDC, the same as for one that works.` };
     case 'DIRECT_OK':
-      return { tone: 'confirmed', label: 'Confirmed', title: 'Withdrawn', detail: 'Your credit is back in your account. The fee came from your own PROS.' };
+      return { tone: 'confirmed', label: 'Confirmed', title: 'Withdrawn', detail: 'Your USDC is back in your account. The fee came from your own PROS.' };
     case 'DIRECT_FAILED':
-      return { tone: 'failed', label: 'Failed', title: 'The withdrawal failed', detail: 'Your credit is still on the card. The network fee was paid from your own PROS.' };
+      return { tone: 'failed', label: 'Failed', title: 'The withdrawal failed', detail: 'Your USDC is still on the card. The network fee was paid from your own PROS.' };
     case 'DECLINED':
       return { tone: 'failed', label: 'Declined', title: 'Fleet declined it', detail: 'Fleet did not cover this transaction and charged no USDC. Nothing you asked for happened.' };
     case 'PENDING':

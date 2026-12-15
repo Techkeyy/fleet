@@ -56,7 +56,7 @@ export function defaultDeps() {
   return cached;
 }
 
-const OFFLINE = { status: 503, body: { ok: false, code: 'helper_offline', message: 'The helper is offline right now.' } };
+const OFFLINE = { status: 503, body: { ok: false, code: 'helper_offline', message: 'Loading is offline right now.' } };
 
 async function status(deps) {
   const base = { fee: HELPER_FEE.toString(), min: MIN_AMOUNT.toString(), max: MAX_AMOUNT.toString() };
@@ -89,7 +89,7 @@ export async function handleOpen({ method, body } = {}, deps = defaultDeps()) {
     const sent = await deps.wallet.sendTransaction(tx);
     return { status: 200, body: { ok: true, hash: sent.hash } };
   } catch {
-    return { status: 502, body: { ok: false, code: 'submit_unknown', message: 'The helper could not confirm whether this was sent. Check your card balance before trying again.' } };
+    return { status: 502, body: { ok: false, code: 'submit_unknown', message: 'We could not confirm whether this was sent. Check your card balance before trying again.' } };
   }
 }
 
@@ -111,7 +111,7 @@ export const serve = (handle) => async function handler(req, res) {
   try {
     out = await handle({ method: req.method, body: req.method === 'POST' ? await readBody(req) : undefined });
   } catch {
-    out = { status: 500, body: { ok: false, code: 'internal', message: 'Something went wrong on the helper.' } };
+    out = { status: 500, body: { ok: false, code: 'internal', message: 'Something went wrong on our side.' } };
   }
   res.statusCode = out.status;
   res.setHeader('content-type', 'application/json; charset=utf-8');

@@ -5,7 +5,7 @@ import * as F from '../../client/src/fleet.js';
 import * as S from './steps.js';
 import * as store from './store.js';
 import * as chain from './chain.js';
-import * as scene from './scene.js';
+import * as scene from './scene-app.js';
 
 const REF_APP = '0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983';
 const FAIL_GAS = 60_000n; // the reverting call cannot be estimated, so size it directly
@@ -51,8 +51,7 @@ async function refreshVault() {
   last.vault = Date.now();
   const facts = await chain.readVault();
   app.vault = S.classifyVault(facts);
-  scene.setGauge(facts, facts.cap === null ? 0n : facts.cap * F.WATER_LEVEL_GAS, app.vault);
-  scene.setPrice(facts.price);
+  scene.setGauge(facts, facts.cap === null ? 0n : facts.cap * F.WATER_LEVEL_GAS);
   render();
 }
 async function refreshHelper() {
@@ -121,7 +120,7 @@ function describeEntry(e) {
   }
   if (e.kind === 'open') {
     return e.status === 'OPENED'
-      ? { tone: 'confirmed', label: 'Confirmed', title: 'Credit loaded', detail: `${S.fmtUsdc(e.amount - S.HELPER_FEE)} USDC was added to your card. The helper took its 0.01 USDC fee.` }
+      ? { tone: 'confirmed', label: 'Confirmed', title: 'Card loaded', detail: `${S.fmtUsdc(e.amount - S.HELPER_FEE)} USDC was added to your card. The loading fee was 0.01 USDC.` }
       : { tone: 'failed', label: 'Failed', title: 'Loading did not go through', detail: 'The network rejected the load. Nothing was taken from your account.' };
   }
   return S.mapResult(e.status, { usdcCharged: e.usdcCharged });
@@ -154,7 +153,7 @@ function renderVault() {
     el('p', {}, v.reason),
     el('p', {}, v.state === 'unknown'
       ? 'Sending and withdrawing stay off until this is read. The page keeps trying.'
-      : 'Loading and sending switch on by themselves once the tank is refilled. Credit already on a card stays yours. It can be withdrawn now if the account holds a little PROS.'),
+      : 'Loading and sending switch on by themselves once the tank is refilled. USDC already on a card stays yours. It can be withdrawn now if the account holds a little PROS.'),
   );
 }
 
@@ -189,12 +188,12 @@ function renderSteps() {
   const fresh = v.usdc === 0n && v.credit === 0n && v.pros === 0n && !st.receipts.length;
   $('starter').hidden = !(fresh && app.starter?.available);
   $('starter-btn').disabled = locked();
-  if (app.starter) $('starter-text').textContent = `Faucet down, or in a hurry? This new account can have ${S.fmtUsdc(BigInt(app.starter.amount))} test USDC from us.`;
+  if (app.starter) $('starter-text').textContent = `New here? Take ${S.fmtUsdc(BigInt(app.starter.amount))} free test USDC from us and start right away.`;
   const amt = S.parseAmount($('load-amount').value, { min: S.MIN_LOAD, max: S.MAX_LOAD });
-  const helperTxt = { online: 'The helper is online.', offline: 'The helper is offline, so loading is paused. It switches on by itself when the helper is back.', unreachable: 'Could not reach the helper. It will be tried again.', checking: 'Checking the helper.' }[app.helper];
+  const helperTxt = { online: '', offline: 'Loading is paused right now. It switches on by itself when it is back.', unreachable: 'Could not check if loading is available. It will be tried again.', checking: 'Checking if loading is available.' }[app.helper];
   $('load-hint').textContent = amt.ok ? `Between 0.10 and 20 USDC. ${helperTxt}` : amt.error;
   $('load-math').textContent = amt.ok
-    ? `You sign for ${S.fmtUsdc(amt.value)} USDC. The helper's fee is 0.01 USDC, set inside your signature. ${S.fmtUsdc(amt.value - S.HELPER_FEE)} USDC goes onto your card.`
+    ? `You approve ${S.fmtUsdc(amt.value)} USDC. The loading fee is 0.01 USDC. ${S.fmtUsdc(amt.value - S.HELPER_FEE)} USDC goes onto your card.`
     : '';
   let why = S.whyNot('load', v);
   if (!why && !amt.ok) why = amt.error;
@@ -254,7 +253,7 @@ function renderReceipts() {
     if (e.kind === 'starter') {
       lines.push(row('Received', `${S.fmtUsdc(e.amount)} USDC`));
     } else if (e.kind === 'open') {
-      lines.push(row('Loaded', `${S.fmtUsdc(e.amount)} USDC`), row('Helper fee', '0.01 USDC'));
+      lines.push(row('Loaded', `${S.fmtUsdc(e.amount)} USDC`), row('Loading fee', '0.01 USDC'));
     } else {
       lines.push(
         row('USDC charged', `${S.fmtUsdc(e.usdcCharged)} USDC`),
@@ -264,7 +263,7 @@ function renderReceipts() {
       );
     }
     const body = el('div', { class: 'ebody' }, el('p', { class: 'edetail' }, d.detail), ...lines, el('p', { class: 'elink' }, el('span', { class: 'mono' }, S.shortAddr(e.hash)), ' ', txLink(e.hash)));
-    const title = e.kind === 'open' ? 'Load credit' : e.kind === 'starter' ? 'Get starter USDC' : e.summary ?? 'Transaction';
+    const title = e.kind === 'open' ? 'Load card' : e.kind === 'starter' ? 'Get starter USDC' : e.summary ?? 'Transaction';
     const li = el('li', { class: `entry tone-${d.tone}${e.hash === app.justPrinted ? ' printed' : ''}` },
       el('details', i === 0 ? { open: true } : {},
         el('summary', {}, el('span', { class: 'badge' }, d.label), ' ', el('span', { class: 'sum' }, title), ' ', el('time', {}, clock(e.at))),
@@ -282,17 +281,17 @@ function renderReview() {
   const box = $(r.kind === 'withdraw' ? 'review-wd' : 'review-send');
   box.hidden = false;
   const { prep, pv } = r;
-  const rows = [row('Action', r.summary), row('Fleet charge (quote)', `${S.fmtUsdc(prep.charge)} USDC`), row('Most you can be charged', `${S.fmtUsdc(prep.maxCharge)} USDC`), row('Network fee you pay', r.direct ? 'A little of your own PROS' : 'No PROS expected')];
+  const rows = [row('Action', r.summary), row('Fleet charge', `${S.fmtUsdc(prep.charge)} USDC`), row('Most you can be charged', `${S.fmtUsdc(prep.maxCharge)} USDC`), row('Network fee you pay', r.direct ? 'A little of your own PROS' : 'No PROS expected')];
   if (r.kind === 'withdraw' && app.acct.credit !== null) rows.push(row('You get back, about', `${S.fmtUsdc(app.acct.credit > prep.charge ? app.acct.credit - prep.charge : 0n)} USDC`));
   const problems = [...pv.reasons, ...pv.unknown];
-  const go = el('button', { type: 'button', class: 'btn primary', id: 'review-go' }, r.kind === 'withdraw' ? 'Withdraw now' : r.kind === 'fail' ? 'Send the failing call' : 'Send now');
+  const go = el('button', { type: 'button', class: 'btn primary', id: 'review-go' }, r.kind === 'withdraw' ? 'Withdraw now' : r.kind === 'fail' ? 'Send the one that fails' : 'Send now');
   go.disabled = !pv.ok || locked();
   go.addEventListener('click', confirmAction);
   const cancel = el('button', { type: 'button', class: 'btn ghost' }, 'Cancel');
   cancel.addEventListener('click', () => { app.review = null; render(); });
   box.replaceChildren(
     el('h3', {}, 'Check before you send'),
-    r.kind === 'fail' ? el('p', { class: 'warnline' }, 'This call is built to fail. The charge still stands, which is the point of this test.') : '',
+    r.kind === 'fail' ? el('p', { class: 'warnline' }, 'This one is built to fail. The charge still stands, which is the point of this test.') : '',
     ...rows,
     r.direct ? el('p', { class: 'hint' }, 'Fleet cannot cover the fee right now, so this account pays it directly.') : el('p', { class: 'hint' }, `Quote read at ${clock(r.at)}. The maximum is the quote plus 5%. Fleet never charges above it.`),
     problems.length ? el('ul', { class: 'problems' }, ...problems.map((p) => el('li', {}, S.plainReason(p)))) : '',
@@ -337,7 +336,7 @@ async function loadCredit() {
       // It may have been sent. Keep the record without a hash: shown as unknown, never resent.
     } else {
       st.pending = null; persist();
-      $('load-why').textContent = j?.message ?? 'The helper did not accept this. Nothing was taken from your account.';
+      $('load-why').textContent = j?.message ?? 'This could not be accepted. Nothing was taken from your account.';
       live($('load-why').textContent);
       refreshHelper();
     }
@@ -382,13 +381,13 @@ async function startReview(kind) {
   } else if (kind === 'fail') {
     call = { from: wallet.address, to: REF_APP, data: refApp.encodeFunctionData('run', [0n]) };
     opts = { gasLimit: FAIL_GAS };
-    summary = 'Call ReferenceApp run(0), built to fail';
+    summary = 'A test transaction, built to fail';
   } else {
     call = { from: wallet.address, to: F.ATLANTIC.fleet, data: F.fleetIface.encodeFunctionData('withdraw', [F.MAX_UINT256]) };
-    summary = 'Withdraw all remaining credit';
+    summary = 'Withdraw everything on the card';
   }
   if (kind === 'withdraw' && S.canWithdrawDirect(v)) {
-    app.review = { kind, direct: true, summary: 'Withdraw all remaining credit', at: Date.now(), prep: { charge: 0n, maxCharge: 0n }, pv: { ok: true, reasons: [], unknown: [] } };
+    app.review = { kind, direct: true, summary: 'Withdraw everything on the card', at: Date.now(), prep: { charge: 0n, maxCharge: 0n }, pv: { ok: true, reasons: [], unknown: [] } };
     render(); $('review-go')?.focus();
     return;
   }
@@ -442,7 +441,7 @@ $('acct-reveal').addEventListener('click', (e) => {
 $('acct-delete').addEventListener('click', () => {
   const bits = [];
   const a = app.acct;
-  if (a.credit > 0n) bits.push(`${S.fmtUsdc(a.credit)} USDC of credit on the Fleet card`);
+  if (a.credit > 0n) bits.push(`${S.fmtUsdc(a.credit)} USDC on the Fleet card`);
   if (a.usdc > 0n) bits.push(`${S.fmtUsdc(a.usdc)} USDC in the account`);
   $('del-warn').textContent = (a.credit === null || a.usdc === null ? 'The balances could not be read, so this account may still hold USDC. Copy the key before deleting. ' : bits.length ? `This account still holds ${bits.join(' and ')}. Deleting the key gives up access to it. Withdraw it, or copy the key, before deleting. ` : 'This account holds no USDC right now. ')
     + (st.pending ? 'An action is still pending for it. ' : '');

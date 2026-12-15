@@ -7,7 +7,7 @@ Fleet lets an account that holds USDC and no spendable PROS send any transaction
 | Item | Value |
 |---|---|
 | Fleet (sponsor) | [`0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B`](https://atlantic.pharosscan.xyz/address/0x9DAA8C46A7E701c6c27D0fF81420E2b9dfe2F84B) |
-| Live app | https://fleet-pharos.vercel.app |
+| Live app | https://fleet-pharos.vercel.app/app |
 | Account A | `0xBC1F72c76e8cE8E6cDA373d407324217ddBf980D` |
 | Account B | `0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f` |
 | Account C | `0x80e84e4013318Cf9150fe29354532E52563a558F` |

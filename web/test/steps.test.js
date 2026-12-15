@@ -48,7 +48,7 @@ test('whyNot: pending blocks everything, an unfunded vault blocks loading and se
   assert.equal(S.canWithdrawDirect({ ...s, pros: S.MIN_OWN_PROS }), false); // Fleet covers it, so no direct path
   assert.match(S.whyNot('load', { ...s, helper: 'offline' }), /offline/);
   assert.match(S.whyNot('load', { ...s, usdc: 0n }), /test USDC/);
-  assert.match(S.whyNot('send', { ...s, credit: 0n }), /Load credit/);
+  assert.match(S.whyNot('send', { ...s, credit: 0n }), /Load your card/);
   assert.match(S.whyNot('send', { ...s, usdc: 0n }), /no USDC/);
   assert.equal(S.whyNot('fail', { ...s, usdc: 0n }), ''); // the failing call needs credit, not wallet USDC
   assert.match(S.whyNot('send', { ...s, vault: null }), /Checking/);
