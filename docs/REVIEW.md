@@ -27,3 +27,16 @@ The deployed contract holds the challenge's PROS, so it was not redeployed. Thes
 | The decline in Boundary 1 was inferred from the receipt, not asked of the contract | Fixed. `verify-evidence.mjs` now asks `willPay` with the same inputs one block earlier |
 | The README did not say that two early test transactions used a different sponsor | Fixed |
 | The README used Account A and "test user" before explaining them | Fixed |
+
+## Our own audit before submitting
+
+On 2026-12-15 we checked every file, every claim and the live site against the code. The contract needed no change.
+
+| Finding | Result |
+|---|---|
+| The explorer does not show verified source for Fleet | Added `client/scripts/verify-bytecode.mjs`. The live code matches this repository byte for byte |
+| The client could lose a transaction's hash if the connection dropped after sending | Fixed, with tests. It still never sends twice |
+| The site could say loading was online when its wallet was too low to submit | Fixed, with a test |
+| A deposit for an account with its own code could use more of the site wallet's gas than expected | Fixed. The site now sets a gas limit |
+| Bad command line input printed a stack trace | Fixed, with tests |
+| `ws`, used by ethers, had a published advisory | Updated |

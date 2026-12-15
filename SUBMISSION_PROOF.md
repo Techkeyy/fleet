@@ -24,6 +24,8 @@ node scripts/verify-evidence.mjs
 
 It sends nothing. It rechecks who paid for all 13 `0x53` transactions below, from receipts, balances and the vault, then asks the live contract seven approve-or-decline questions at fixed blocks. It exits with an error if any answer differs.
 
+To check that the live contract is this source, run `forge build` in the repository root, then `node scripts/verify-bytecode.mjs` in `client/`. All 7,099 bytes match.
+
 ## Boundary 1: no credit, no sponsorship (on-chain receipt)
 
 Account A had no Fleet credit and sent a `0x53` transaction naming Fleet as payer: [`0x87a5791a`](https://atlantic.pharosscan.xyz/tx/0x87a5791ada6127367c1eeadbc529347eac4a6e1d259b5b3e4f959d953ea92081), block 34683282.
@@ -135,4 +137,4 @@ The rows starting "Site" were made by clicking through the live app in a browser
 
 - Contract: [`src/Fleet.sol`](src/Fleet.sol), spec: [`docs/SPEC.md`](docs/SPEC.md)
 - Evidence: [`evidence/live-fleet.json`](evidence/live-fleet.json), [`evidence/live-site.json`](evidence/live-site.json), [`evidence/outside-use.json`](evidence/outside-use.json), [`evidence/live-envelope.json`](evidence/live-envelope.json)
-- Scripts: [`client/scripts/verify-evidence.mjs`](client/scripts/verify-evidence.mjs) (no key), [`client/scripts/live-fleet.mjs`](client/scripts/live-fleet.mjs) (sends transactions, needs keys)
+- Scripts: [`client/scripts/verify-evidence.mjs`](client/scripts/verify-evidence.mjs) (no key), [`client/scripts/verify-bytecode.mjs`](client/scripts/verify-bytecode.mjs) (no key), [`client/scripts/live-fleet.mjs`](client/scripts/live-fleet.mjs) (sends transactions, needs keys)

@@ -1,0 +1,4 @@
+# Same bytes on every system, so the compiled contract matches the deployed one.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
