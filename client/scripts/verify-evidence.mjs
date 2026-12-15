@@ -20,7 +20,7 @@ const vaultAt = async (block) => F.registryIface.decodeFunctionResult('lockedBal
 
 // What each sponsored transaction must show. Anything else in the files is a deposit, transfer or refill.
 const rows = [];
-for (const { name, hash } of [...read('live-fleet.json').steps, ...read('live-site.json').steps]) {
+for (const { name, hash } of [...read('live-fleet.json').steps, ...read('live-site.json').steps, ...read('outside-use.json').steps]) {
   const tx = await provider.send('eth_getTransactionByHash', [hash]);
   if (tx?.type !== '0x53') { if (!tx) check(false, `${name}: not found`); continue; }
   const rc = await provider.send('eth_getTransactionReceipt', [hash]);

@@ -1,0 +1,10 @@
+{
+  "about": "Transactions made on https://fleet-pharos.vercel.app/app on 2026-12-15 by a friend of the team, who is not on the team. Who used the account is the team's statement; the chain shows only what the account did. Both sends went to the account's own address.",
+  "account": "0xAF028A3084F44167b44BC24842Ee3D0B2750c851",
+  "steps": [
+    { "name": "Outside tester: starter USDC from the site", "hash": "0xa5c22d015ca6954f25579680ea17c4cde5a06c650aacf2c5a6f143d3e03b2a92" },
+    { "name": "Outside tester: load the card", "hash": "0x13f6d308846c75e747bff778c248dbbe65b67ecb6298181965ddef12860d5dda" },
+    { "name": "Outside tester: send USDC without PROS", "hash": "0x788b263e75986d68305f2291d6cdb1eb685fb43a9cabcb6b1d0e3c387329b73e" },
+    { "name": "Outside tester: send USDC again", "hash": "0x951be512fab4d7513c9cd6fd16cbeaad4c1ef6466a4c6d0c018cb74a02437ecd" }
+  ]
+}

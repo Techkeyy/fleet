@@ -22,7 +22,7 @@ npm ci
 node scripts/verify-evidence.mjs
 ```
 
-It sends nothing. It rechecks who paid for all 11 `0x53` transactions below, from receipts, balances and the vault, then asks the live contract seven approve-or-decline questions at fixed blocks. It exits with an error if any answer differs.
+It sends nothing. It rechecks who paid for all 13 `0x53` transactions below, from receipts, balances and the vault, then asks the live contract seven approve-or-decline questions at fixed blocks. It exits with an error if any answer differs.
 
 ## Boundary 1: no credit, no sponsorship (on-chain receipt)
 
@@ -67,7 +67,7 @@ B's account also shows one earlier zero-value transfer to itself from 2026-12-13
 
 ## Fee attribution: who paid for each transaction
 
-**Result:** Fleet's vault paid the PROS fee for ten transactions and charged the sender USDC for each. In the eleventh Fleet declined, so the sender paid.
+**Result:** Fleet's vault paid the PROS fee for twelve transactions and charged the sender USDC for each. In the thirteenth Fleet declined, so the sender paid.
 
 We attribute each fee with four readings. The first three decide it. The vault is only a cross-check, because a vault balance alone does not show which transaction it paid for.
 
@@ -119,12 +119,14 @@ The first four were charged 0.000252 USDC in total. The refill collected that US
 | Site: send 0.25 USDC without PROS | `0x53` | 34683086 | 1 | `0xfa2c265d...` | 0.00005742 PROS | Fleet vault | 0.000069 | [`0x45bccd8e28...`](https://atlantic.pharosscan.xyz/tx/0x45bccd8e28da92a12156db9069b048d33f4df319d922eed13a63142337f98c30) |
 | Site: call an app that fails | `0x53` | 34683103 | 0 | `0xfa2c265d...` | 0.000033841 PROS | Fleet vault | 0.000041 | [`0x9008ace8ec...`](https://atlantic.pharosscan.xyz/tx/0x9008ace8ec5c6fc43b2321a7300261bcfde04bb6bb81b57b427609f84b77b901) |
 | Site: withdraw all credit | `0x53` | 34683194 | 1 | `0xfa2c265d...` | 0.000068324 PROS | Fleet vault | 0.000108 | [`0x082eb737e7...`](https://atlantic.pharosscan.xyz/tx/0x082eb737e7c5a893dc21601ed9bbd0c160ee4e4350e7658ded5027756d4d4083) |
+| Outside tester: send USDC without PROS | `0x53` | 34693113 | 1 | `0xaf028a30...` | 0.000049808 PROS | Fleet vault | 0.000064 | [`0x788b263e75...`](https://atlantic.pharosscan.xyz/tx/0x788b263e75986d68305f2291d6cdb1eb685fb43a9cabcb6b1d0e3c387329b73e) |
+| Outside tester: send USDC again | `0x53` | 34693201 | 1 | `0xaf028a30...` | 0.000049808 PROS | Fleet vault | 0.000064 | [`0x951be512fa...`](https://atlantic.pharosscan.xyz/tx/0x951be512fab4d7513c9cd6fd16cbeaad4c1ef6466a4c6d0c018cb74a02437ecd) |
 
-The rows starting "Site" were made by clicking through the live app in a browser with a new account.
+The rows starting "Site" were made by clicking through the live app in a browser with a new account. The "Outside tester" rows were made there by a friend of the team. That is our statement: the chain shows what an account did, not who used it.
 
 ## What this does not show
 
-- Every wallet here belongs to the team, including the one that refilled the vault. No outside user or PROS seller has taken part yet.
+- Outside use is one person so far, a friend of the team who made two sends. Every other wallet here belongs to the team, including the one that refilled the vault. No outside PROS seller has taken part yet.
 - The PROS price is set by the owner, not an oracle. A fast price rise can cost the vault.
 - The contract has had two AI reviews ([`docs/REVIEW.md`](docs/REVIEW.md)) and no human audit.
 - The owner can withdraw the vault's PROS. The owner cannot take users' credit, but once the vault is withdrawn a user needs a little PROS to withdraw.
@@ -132,5 +134,5 @@ The rows starting "Site" were made by clicking through the live app in a browser
 ## Files
 
 - Contract: [`src/Fleet.sol`](src/Fleet.sol), spec: [`docs/SPEC.md`](docs/SPEC.md)
-- Evidence: [`evidence/live-fleet.json`](evidence/live-fleet.json), [`evidence/live-site.json`](evidence/live-site.json), [`evidence/live-envelope.json`](evidence/live-envelope.json)
+- Evidence: [`evidence/live-fleet.json`](evidence/live-fleet.json), [`evidence/live-site.json`](evidence/live-site.json), [`evidence/outside-use.json`](evidence/outside-use.json), [`evidence/live-envelope.json`](evidence/live-envelope.json)
 - Scripts: [`client/scripts/verify-evidence.mjs`](client/scripts/verify-evidence.mjs) (no key), [`client/scripts/live-fleet.mjs`](client/scripts/live-fleet.mjs) (sends transactions, needs keys)

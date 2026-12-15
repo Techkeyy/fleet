@@ -89,6 +89,7 @@ Account B (`0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f`) sent one control transa
 | A user with USDC and no spendable PROS can send a transaction paid by Fleet | Confirmed live | [`0xefa9ff49`](https://atlantic.pharosscan.xyz/tx/0xefa9ff49c158757a1f66f4e923ed8b0d1e463de5d263b511e2a8c3f4bc7d7eda) |
 | Fleet keeps its USDC charge when the app call reverts | Confirmed live, twice | [`0xd7e8af43`](https://atlantic.pharosscan.xyz/tx/0xd7e8af43c078a3daf91b8a3b910313e35069049108ddda35417bc0cf8465a304), [`0x29858355`](https://atlantic.pharosscan.xyz/tx/0x298583552f45d237bdb44cfa501859490c721109d66768adafc7e02e57359f03) |
 | An account without credit is declined: the vault pays nothing and no USDC is charged | Confirmed live | [`0x87a5791a`](https://atlantic.pharosscan.xyz/tx/0x87a5791ada6127367c1eeadbc529347eac4a6e1d259b5b3e4f959d953ea92081) |
+| Someone outside the team can use it | Confirmed live, one person: a friend of the team sent USDC twice from the live app and paid 0 PROS | [`0x788b263e`](https://atlantic.pharosscan.xyz/tx/0x788b263e75986d68305f2291d6cdb1eb685fb43a9cabcb6b1d0e3c387329b73e), [`0x951be512`](https://atlantic.pharosscan.xyz/tx/0x951be512fab4d7513c9cd6fd16cbeaad4c1ef6466a4c6d0c018cb74a02437ecd) |
 | Collected USDC refills the vault | Confirmed live, with the team as refiller | [`0xc5867539`](https://atlantic.pharosscan.xyz/tx/0xc5867539211051293ca0d4639f63a90db3d70d02aa51a3c9b9addb43a8f3dd35) |
 | The client's `0x53` transactions are accepted by the network | Confirmed live before Fleet was funded, using the challenge's own sponsor, not Fleet | [`0x0d76f3ff`](https://atlantic.pharosscan.xyz/tx/0x0d76f3ff7f9a9e10a779e396c7212c63448590b9aa648edc78fd4c74de26419c), [`0x22acb898`](https://atlantic.pharosscan.xyz/tx/0x22acb898cb59899f6078b56925493e8d7c3436552fa7e8f223ad2feedfd10b38) |
 | `open` works with a real USDC authorization | Fork test, live Atlantic with Circle test USDC | `test_fork_open_realUSDC_thenWithdraw` |
@@ -101,7 +102,7 @@ Account B (`0xCbeF43F001Ebbae1C4850DFAfD7c5A8a20F4992f`) sent one control transa
 
 Not proven yet:
 
-- Use by people outside the team, or a refill by an outside PROS seller.
+- A refill by an outside PROS seller, or use by more than one person outside the team.
 - How the vault performs when PROS moves a lot against the posted price.
 - An external audit.
 
@@ -238,7 +239,7 @@ The owner address is fixed at deployment.
 - 5 fork tests pass against the live Atlantic registry and Circle's test USDC.
 - Two AI reviews found no critical issues. Findings and answers are in [`docs/REVIEW.md`](docs/REVIEW.md).
 - Deployed on Atlantic with a 2 gwei gas price cap. Details are in [`deployments/688689.json`](deployments/688689.json).
-- The vault is funded with 50 PROS from the challenge's Event Treasury, and Fleet paid for all ten `0x53` transactions recorded in `evidence/` as sponsored: six in the run above, Account B's control and three from the live app. More have followed from the live app.
+- The vault is funded with 50 PROS from the challenge's Event Treasury, and Fleet paid for all twelve `0x53` transactions recorded in `evidence/` as sponsored: six in the run above, Account B's control, three from our own test of the live app and two by an outside tester.
 
 ## Specification
 
